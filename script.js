@@ -8256,6 +8256,12 @@ function showGroupCreateView(
       : "Create Group";
 
 
+  setNoFilterToggle(
+    groupToEdit?.noFilter === true &&
+      isAdultConfirmed(),
+    "group"
+  );
+
   updateGroupBackgroundPreview();
   renderGroupMemberChoices();
 
@@ -12260,6 +12266,10 @@ groupForm?.addEventListener(
         background:
           groupBackground.value
             .trim(),
+        noFilter:
+          isNoFilterToggleOn(
+            "group"
+          ),
         isGroup: true,
         memberIds
       });
@@ -21715,28 +21725,39 @@ function isAdultConfirmed() {
 
 }
 
-// Unfiltered replies only for a character switched to No Filter, and only
+// Unfiltered replies only for a character or group switched to No Filter, and only
 // after the adult confirmation. The rule about minors applies always
 // (server.js buildContentRules).
 function isMatureContentEnabled(
   character = currentCharacter
 ) {
 
+  // Groups have their own switch (Edit group); the members' switches do
+  // not apply inside a group.
   return Boolean(
     character &&
-      character.noFilter === true &&
-      !character.isGroup
+      character.noFilter === true
   ) && isAdultConfirmed();
 
 }
 
+// Filter / No Filter switches: Edit character and Edit group.
+const FILTER_SWITCHES = {
+  character: ["characterNoFilterToggle", "characterFilterLabel", "characterFilterNote"],
+  group: ["groupNoFilterToggle", "groupFilterLabel", "groupFilterNote"]
+};
+
 function setNoFilterToggle(
-  on
+  on,
+  which = "character"
 ) {
+
+  const [toggleId, labelId, noteId] =
+    FILTER_SWITCHES[which];
 
   const toggle =
     document.getElementById(
-      "characterNoFilterToggle"
+      toggleId
     );
 
   if (!toggle) {
@@ -21757,12 +21778,12 @@ function setNoFilterToggle(
 
   const label =
     document.getElementById(
-      "characterFilterLabel"
+      labelId
     );
 
   const note =
     document.getElementById(
-      "characterFilterNote"
+      noteId
     );
 
   if (label) {
@@ -21783,138 +21804,72 @@ function setNoFilterToggle(
 
 }
 
-document
-  .getElementById(
-    "characterNoFilterToggle"
-  )
-  ?.addEventListener(
-    "click",
-    () => {
+function isNoFilterToggleOn(
+  which = "character"
+) {
 
-      const turningOn =
-        document
-          .getElementById(
-            "characterNoFilterToggle"
-          )
-          .getAttribute(
-            "aria-checked"
-          ) !== "true";
-
-      if (
-        turningOn &&
-        !isAdultConfirmed()
-      ) {
-
-        if (
-          !window.confirm(
-            "No Filter is only for adults.\n\nConfirm that you are 18 years or older."
-          )
-        ) {
-
-          return;
-
-        }
-
-        try {
-
-          localStorage.setItem(
-            ADULT_CONFIRMED_KEY,
-            "yes"
-          );
-
-        }
-
-        catch (_) {}
-
-      }
-
-      setNoFilterToggle(
-        turningOn
-      );
-
-    }
-  );
-
-
-function renderMatureContentToggle() {
-
-  const toggle =
-    document.getElementById(
-      "matureContentToggle"
-    );
-
-
-  if (!toggle) {
-
-    return;
-
-  }
-
-
-  const enabled =
-    isMatureContentEnabled();
-
-
-  toggle.setAttribute(
-    "aria-checked",
-    enabled
-      ? "true"
-      : "false"
-  );
-
-  toggle.classList.toggle(
-    "is-on",
-    enabled
-  );
+  return document
+    .getElementById(
+      FILTER_SWITCHES[which][0]
+    )
+    ?.getAttribute(
+      "aria-checked"
+    ) === "true";
 
 }
 
+Object.keys(FILTER_SWITCHES).forEach(which => {
 
-document
-  .getElementById(
-    "matureContentToggle"
-  )
-  ?.addEventListener(
-    "click",
-    () => {
+  document
+    .getElementById(
+      FILTER_SWITCHES[which][0]
+    )
+    ?.addEventListener(
+      "click",
+      () => {
 
-      const turningOn =
-        !isMatureContentEnabled();
+        const turningOn =
+          !isNoFilterToggleOn(
+            which
+          );
 
+        if (
+          turningOn &&
+          !isAdultConfirmed()
+        ) {
 
-      if (
-        turningOn &&
-        !window.confirm(
-          "NSFW content is only for adults.\n\nConfirm that you are 18 years or older."
-        )
-      ) {
+          if (
+            !window.confirm(
+              "No Filter is only for adults.\n\nConfirm that you are 18 years or older."
+            )
+          ) {
 
-        return;
+            return;
 
-      }
+          }
 
+          try {
 
-      try {
+            localStorage.setItem(
+              ADULT_CONFIRMED_KEY,
+              "yes"
+            );
 
-        localStorage.setItem(
-          MATURE_CONTENT_KEY,
-          turningOn
-            ? "on"
-            : "off"
+          }
+
+          catch (_) {}
+
+        }
+
+        setNoFilterToggle(
+          turningOn,
+          which
         );
 
       }
+    );
 
-      catch (_) {}
-
-
-      renderMatureContentToggle();
-
-    }
-  );
-
-
-renderMatureContentToggle();
+});
 
 
 // =========================
