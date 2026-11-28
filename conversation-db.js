@@ -1533,13 +1533,26 @@
           fetchChangedSince:
             fetchMessagesChangedSince,
           fetchNewestUpdatedAt:
-            fetchNewestMessageUpdatedAt
+            fetchNewestMessageUpdatedAt,
+          // The whole account in a few paged queries on page load.
+          fetchAll:
+            () =>
+              fetchMessagesChangedSince(
+                "1970-01-01T00:00:00Z",
+                {
+                  maxPages:
+                    200
+                }
+              )
         })
       : null;
 
 
   async function fetchMessagesChangedSince(
-    isoSince
+    isoSince,
+    {
+      maxPages = 20
+    } = {}
   ) {
 
     const session =
@@ -1557,7 +1570,7 @@
     // Pages by updated_at; overlapping rows are merged by id.
     for (
       let page = 0;
-      page < 20;
+      page < maxPages;
       page += 1
     ) {
 

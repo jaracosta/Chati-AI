@@ -54,6 +54,10 @@
     fetchConversation,
     fetchChangedSince,
     fetchNewestUpdatedAt,
+    // Optional: every message of the account in a few paged queries. With
+    // it, a fresh page load downloads everything at once instead of one
+    // query per chat (96 chats = 96 requests, 30-50 seconds).
+    fetchAll = null,
     now = () => Date.now(),
     deltaIntervalMs = 1500,
     fullRefreshMs = 15 * 60 * 1000,
@@ -67,10 +71,18 @@
     // recently the last change query ran.
     let stale = false;
     const chats = new Map(); // conversationId -> { rows: Map(id -> row), loadedAt }
+    // Bulk mode (fetchAll): when everything was last downloaded, and chats
+    // dropped since then (they are downloaded again on their own).
+    let allLoadedAt = null;
+    let allPromise = null;
+    const forgotten = new Set();
     const stats = { fullLoads: 0, deltaQueries: 0, deltaRows: 0, cacheHits: 0 };
 
     function reset(nextUserId = null) {
       userId = nextUserId;
+      allLoadedAt = null;
+      allPromise = null;
+      forgotten.clear();
       cursor = null;
       lastDeltaAt = 0;
       deltaPromise = null;
@@ -84,7 +96,13 @@
     }
 
     function merge(row) {
-      const entry = chats.get(row.conversation_id);
+      let entry = chats.get(row.conversation_id);
+      // Bulk mode knows every chat, so a row for an unknown one belongs to a
+      // chat that had no messages yet: start it here.
+      if (!entry && allLoadedAt != null && !forgotten.has(row.conversation_id)) {
+        entry = { rows: new Map(), loadedAt: allLoadedAt };
+        chats.set(row.conversation_id, entry);
+      }
       if (!entry) return;
       if (isNewer(row, entry.rows.get(row.id))) entry.rows.set(row.id, row);
     }
@@ -124,11 +142,69 @@
       stale = true;
     }
 
+    // Downloads every message of the account (bulk mode), on the first read
+    // and again every fullRefreshMs (which also clears purged messages).
+    async function loadAll() {
+      if (allPromise) return allPromise;
+      allPromise = (async () => {
+        const startedUser = userId;
+        // A change announced while this runs sets stale again, so the next
+        // read asks for it.
+        stale = false;
+        const rows = await fetchAll();
+        if (startedUser !== userId) return;
+        chats.clear();
+        forgotten.clear();
+        const loadedAt = now();
+        let newest = 0;
+        for (const row of rows) {
+          let entry = chats.get(row.conversation_id);
+          if (!entry) {
+            entry = { rows: new Map(), loadedAt };
+            chats.set(row.conversation_id, entry);
+          }
+          if (isNewer(row, entry.rows.get(row.id))) entry.rows.set(row.id, row);
+          newest = Math.max(newest, toMs(row.updated_at));
+        }
+        stats.fullLoads += 1;
+        if (newest) cursor = newest;
+        else await ensureCursor();
+        allLoadedAt = loadedAt;
+        lastDeltaAt = loadedAt;
+      })().finally(() => {
+        allPromise = null;
+      });
+      return allPromise;
+    }
+
     async function getMessages(conversationId, { includeDeleted = false, since = null, currentUserId = null } = {}) {
       if (currentUserId && currentUserId !== userId) reset(currentUserId);
+
+      let entry;
+      if (fetchAll) {
+        const fresh = allLoadedAt == null || now() - allLoadedAt > fullRefreshMs;
+        if (fresh) await loadAll();
+        else await refreshChanges();
+        entry = chats.get(conversationId) || null;
+        if (!entry && !forgotten.has(conversationId)) {
+          // Known to have no messages yet.
+          entry = { rows: new Map(), loadedAt: allLoadedAt };
+          chats.set(conversationId, entry);
+        }
+        if (entry && !fresh) stats.cacheHits += 1;
+        if (!entry) {
+          forgotten.delete(conversationId);
+          const rows = await fetchConversation(conversationId);
+          stats.fullLoads += 1;
+          entry = { rows: new Map(rows.map(row => [row.id, row])), loadedAt: now() };
+          chats.set(conversationId, entry);
+        }
+        return listRows(entry, includeDeleted, since);
+      }
+
       await ensureCursor();
 
-      let entry = chats.get(conversationId);
+      entry = chats.get(conversationId);
       if (entry && now() - entry.loadedAt > fullRefreshMs) {
         chats.delete(conversationId);
         entry = null;
@@ -151,6 +227,10 @@
         }
       }
 
+      return listRows(entry, includeDeleted, since);
+    }
+
+    function listRows(entry, includeDeleted, since) {
       const sinceMs = since == null ? null : toMs(since);
       return [...entry.rows.values()]
         .filter(row => includeDeleted || row.deleted_at == null)
@@ -172,8 +252,14 @@
     }
 
     function forgetConversation(conversationId) {
-      if (conversationId) chats.delete(conversationId);
-      else chats.clear();
+      if (conversationId) {
+        chats.delete(conversationId);
+        if (allLoadedAt != null) forgotten.add(conversationId);
+      } else {
+        chats.clear();
+        allLoadedAt = null;
+        forgotten.clear();
+      }
     }
 
     return {
