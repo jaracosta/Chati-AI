@@ -133,3 +133,59 @@ test('a message that arrives right after a sync shows up on the next sync (no "o
   cache.markStale();
   assert.deepEqual((await cache.getMessages('c1')).map(r => r.id), ['a', 'b', 'c']);
 });
+
+test('bulk mode: a fresh page load downloads the whole account at once, then only changes', async () => {
+  const db = fakeTable();
+  for (let c = 1; c <= 96; c += 1) for (let m = 1; m <= 5; m += 1) db.insert('c' + c, `c${c}m${m}`, 'hola', m);
+  let bulk = 0;
+  let time = 0;
+  const fetchAll = async () => { bulk += 1; return db.api.fetchChangedSince('1970-01-01T00:00:00Z'); };
+  const cache = createMessageCache({ ...db.api, fetchAll, now: () => time });
+
+  for (let c = 1; c <= 96; c += 1) assert.equal((await cache.getMessages('c' + c)).length, 5);
+  assert.equal(bulk, 1, 'one bulk download for all 96 chats');
+  assert.equal(db.calls.full, 0, 'no per-chat downloads');
+
+  // A message written on another device: one change query brings it.
+  db.insert('c7', 'c7m6', 'desde el teléfono', 6);
+  cache.markStale();
+  assert.equal((await cache.getMessages('c7')).at(-1).text, 'desde el teléfono');
+  assert.equal(bulk, 1);
+
+  // A brand-new chat created elsewhere after the bulk download.
+  db.insert('c200', 'n1', 'chat nuevo', 1);
+  cache.markStale();
+  assert.deepEqual((await cache.getMessages('c200')).map(r => r.text), ['chat nuevo']);
+  assert.equal(db.calls.full, 0);
+
+  // An empty chat is known to be empty, no request.
+  assert.deepEqual(await cache.getMessages('empty'), []);
+  assert.equal(db.calls.full, 0);
+
+  // A forgotten chat is downloaded again on its own.
+  cache.forgetConversation('c3');
+  assert.equal((await cache.getMessages('c3')).length, 5);
+  assert.equal(db.calls.full, 1);
+
+  // After the refresh interval everything is downloaded again (clears purges).
+  db.purge('c1m1');
+  time += 16 * 60 * 1000;
+  assert.equal((await cache.getMessages('c1')).length, 4);
+  assert.equal(bulk, 2);
+});
+
+test('bulk mode: a change announced during the bulk download is not lost', async () => {
+  const db = fakeTable();
+  db.insert('c1', 'a', 'uno', 1);
+  let time = 0;
+  let cache;
+  const fetchAll = async () => {
+    const rows = await db.api.fetchChangedSince('1970-01-01T00:00:00Z');
+    db.insert('c1', 'b', 'llegó durante la descarga', 2);
+    cache.markStale();
+    return rows;
+  };
+  cache = createMessageCache({ ...db.api, fetchAll, now: () => time });
+  assert.equal((await cache.getMessages('c1')).length, 1);
+  assert.deepEqual((await cache.getMessages('c1')).map(r => r.text), ['uno', 'llegó durante la descarga']);
+});
