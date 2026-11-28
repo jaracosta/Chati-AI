@@ -1386,6 +1386,24 @@
             >
               <span>No background selected</span>
             </div>
+
+            <!-- Filter / No Filter for the whole group (script.js). -->
+            <div class="no-filter-row">
+              <div class="mature-content-copy">
+                <strong id="groupFilterLabel">Filter</strong>
+                <span id="groupFilterNote">Replies stay filtered.</span>
+              </div>
+              <button
+                id="groupNoFilterToggle"
+                type="button"
+                class="mature-content-toggle"
+                role="switch"
+                aria-checked="false"
+                aria-label="No Filter"
+              >
+                <span class="mature-content-knob"></span>
+              </button>
+            </div>
           </section>
 
           <section class="creator-card">
@@ -3289,7 +3307,7 @@
   </script>
 
   <script src="chat-recall.js?v=14.7.0"></script>
-  <script src="script.js?v=15.8.0"></script>
+  <script src="script.js?v=15.10.0"></script>
 
   <!-- =========================
        V4.0.1 — SUPABASE AUTH
