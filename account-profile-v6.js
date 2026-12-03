@@ -407,12 +407,32 @@
     if (!profile) return "";
 
     if (profile.avatar_storage_path) {
+      // Reuse the signed link while it has more than an hour left: the
+      // same link lets the browser use its cached photo instead of
+      // downloading it again from Supabase on every visit.
+      const cacheKey = "chatiAvatarLinkV1";
+      try {
+        const cached = JSON.parse(localStorage.getItem(cacheKey) || "null");
+        if (cached && cached.path === profile.avatar_storage_path && cached.expiresAt - Date.now() > 3600000) {
+          return cached.url;
+        }
+      } catch (_) {}
+
       const signed = await client()
         .storage
         .from(MEDIA_BUCKET)
         .createSignedUrl(profile.avatar_storage_path, 86400);
 
-      if (!signed.error && signed.data?.signedUrl) return signed.data.signedUrl;
+      if (!signed.error && signed.data?.signedUrl) {
+        try {
+          localStorage.setItem(cacheKey, JSON.stringify({
+            path: profile.avatar_storage_path,
+            url: signed.data.signedUrl,
+            expiresAt: Date.now() + 86400000
+          }));
+        } catch (_) {}
+        return signed.data.signedUrl;
+      }
     }
 
     return profile.avatar_url || "";

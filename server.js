@@ -856,6 +856,7 @@ const PUBLIC_ROOT_FILES =
     "voice-call.js",
     "voice-call.css",
     "message-cache.js",
+    "idb-snapshot.js",
     "mini-window.css",
     "i18n-v8.js",
     "explore-v8.js",

@@ -189,3 +189,35 @@ test('bulk mode: a change announced during the bulk download is not lost', async
   assert.equal((await cache.getMessages('c1')).length, 1);
   assert.deepEqual((await cache.getMessages('c1')).map(r => r.text), ['uno', 'llegó durante la descarga']);
 });
+
+test('bulk mode with a saved copy: reopening the app downloads only the changes', async () => {
+  const db = fakeTable();
+  for (let c = 1; c <= 50; c += 1) for (let m = 1; m <= 5; m += 1) db.insert('c' + c, `c${c}m${m}`, 'hola', m);
+  let saved = null;
+  const persist = { load: async () => saved && JSON.parse(JSON.stringify(saved)), save: async snap => { saved = snap; } };
+  let bulk = 0;
+  const fetchAll = async () => { bulk += 1; return db.api.fetchChangedSince('1970-01-01T00:00:00Z'); };
+  let time = 1000;
+  const day = 24 * 60 * 60 * 1000;
+
+  const first = createMessageCache({ ...db.api, fetchAll, persist, saveDelayMs: 0, fullRefreshMs: day, now: () => time });
+  assert.equal((await first.getMessages('c1')).length, 5);
+  await new Promise(resolve => setTimeout(resolve, 5));
+  assert.equal(bulk, 1);
+  assert.equal(saved.rows.length, 250);
+
+  // The phone writes while this device is closed; then the app is reopened.
+  db.insert('c9', 'c9m6', 'desde el teléfono', 6);
+  time += 60 * 60 * 1000;
+  const second = createMessageCache({ ...db.api, fetchAll, persist, saveDelayMs: 0, fullRefreshMs: day, now: () => time });
+  assert.equal((await second.getMessages('c9')).at(-1).text, 'desde el teléfono');
+  assert.equal(bulk, 1, 'no second bulk download');
+  assert.equal(db.calls.full, 0);
+  assert.equal((await second.getMessages('c2')).length, 5);
+
+  // A copy older than a day is not trusted: everything is downloaded again.
+  time += day + 1;
+  const third = createMessageCache({ ...db.api, fetchAll, persist, saveDelayMs: 0, fullRefreshMs: day, now: () => time });
+  await third.getMessages('c1');
+  assert.equal(bulk, 2);
+});

@@ -58,6 +58,10 @@
     // it, a fresh page load downloads everything at once instead of one
     // query per chat (96 chats = 96 requests, 30-50 seconds).
     fetchAll = null,
+    // Optional: { load(), save(snapshot) } — keeps the downloaded messages
+    // between visits (IndexedDB), so opening the app asks only for changes.
+    persist = null,
+    saveDelayMs = 1500,
     now = () => Date.now(),
     deltaIntervalMs = 1500,
     fullRefreshMs = 15 * 60 * 1000,
@@ -76,12 +80,68 @@
     let allLoadedAt = null;
     let allPromise = null;
     const forgotten = new Set();
+    let restoreTried = false;
+    let saveTimer = null;
+
+    function scheduleSave() {
+      if (!persist || allLoadedAt == null) return;
+      if (saveTimer) clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        saveTimer = null;
+        if (allLoadedAt == null) return;
+        const rows = [];
+        for (const entry of chats.values()) for (const row of entry.rows.values()) rows.push(row);
+        Promise.resolve(persist.save({
+          userId,
+          cursor,
+          allLoadedAt,
+          forgotten: [...forgotten],
+          rows
+        })).catch(() => {});
+      }, saveDelayMs);
+    }
+
+    // The copy saved on this device by an earlier visit, if it is recent.
+    async function restore() {
+      if (!persist || restoreTried) return false;
+      restoreTried = true;
+      let snapshot = null;
+      try {
+        snapshot = await persist.load();
+      } catch (_) {
+        return false;
+      }
+      if (
+        !snapshot ||
+        snapshot.userId !== userId ||
+        !Array.isArray(snapshot.rows) ||
+        !Number.isFinite(Number(snapshot.allLoadedAt)) ||
+        now() - Number(snapshot.allLoadedAt) > fullRefreshMs
+      ) return false;
+      chats.clear();
+      forgotten.clear();
+      for (const id of snapshot.forgotten || []) forgotten.add(id);
+      for (const row of snapshot.rows) {
+        let entry = chats.get(row.conversation_id);
+        if (!entry) {
+          entry = { rows: new Map(), loadedAt: Number(snapshot.allLoadedAt) };
+          chats.set(row.conversation_id, entry);
+        }
+        entry.rows.set(row.id, row);
+      }
+      cursor = Number(snapshot.cursor) || 0;
+      allLoadedAt = Number(snapshot.allLoadedAt);
+      // Ask for what changed while the app was closed.
+      stale = true;
+      return true;
+    }
     const stats = { fullLoads: 0, deltaQueries: 0, deltaRows: 0, cacheHits: 0 };
 
     function reset(nextUserId = null) {
       userId = nextUserId;
       allLoadedAt = null;
       allPromise = null;
+      restoreTried = false;
       forgotten.clear();
       cursor = null;
       lastDeltaAt = 0;
@@ -117,6 +177,7 @@
         cursor = Math.max(cursor, toMs(row.updated_at));
       }
       lastDeltaAt = now();
+      if (rows.length) scheduleSave();
     }
 
     async function refreshChanges() {
@@ -171,6 +232,7 @@
         else await ensureCursor();
         allLoadedAt = loadedAt;
         lastDeltaAt = loadedAt;
+        scheduleSave();
       })().finally(() => {
         allPromise = null;
       });
@@ -182,6 +244,9 @@
 
       let entry;
       if (fetchAll) {
+        if (allLoadedAt == null && await restore()) {
+          // Restored from this device: only the changes are downloaded.
+        }
         const fresh = allLoadedAt == null || now() - allLoadedAt > fullRefreshMs;
         if (fresh) await loadAll();
         else await refreshChanges();
@@ -241,7 +306,10 @@
 
     // A row this device just wrote: keep the cache current right away.
     function remember(row) {
-      if (row && row.id && row.conversation_id) merge(row);
+      if (row && row.id && row.conversation_id) {
+        merge(row);
+        scheduleSave();
+      }
     }
 
     // Hard deletes leave no row behind to sync, so drop them here.
@@ -249,16 +317,19 @@
       const entry = chats.get(conversationId);
       if (!entry) return;
       for (const [id, row] of entry.rows) if (row.local_id === localId) entry.rows.delete(id);
+      scheduleSave();
     }
 
     function forgetConversation(conversationId) {
       if (conversationId) {
         chats.delete(conversationId);
         if (allLoadedAt != null) forgotten.add(conversationId);
+        scheduleSave();
       } else {
         chats.clear();
         allLoadedAt = null;
         forgotten.clear();
+        if (persist) Promise.resolve(persist.save(null)).catch(() => {});
       }
     }
 
