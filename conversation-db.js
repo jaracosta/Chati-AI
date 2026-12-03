@@ -1534,7 +1534,26 @@
             fetchMessagesChangedSince,
           fetchNewestUpdatedAt:
             fetchNewestMessageUpdatedAt,
-          // The whole account in a few paged queries on page load.
+          // Everything is downloaded again once a day (also clears
+          // messages purged on another device); in between, only changes.
+          fullRefreshMs:
+            24 * 60 * 60 * 1000,
+          // Kept on this device between visits.
+          persist:
+            window.ChatiSnapshots
+              ? {
+                  load: () =>
+                    window.ChatiSnapshots.load(
+                      "messages"
+                    ),
+                  save: snapshot =>
+                    window.ChatiSnapshots.save(
+                      "messages",
+                      snapshot
+                    )
+                }
+              : null,
+          // The whole account in a few paged queries when there is no copy.
           fetchAll:
             () =>
               fetchMessagesChangedSince(

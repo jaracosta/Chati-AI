@@ -441,6 +441,162 @@
   // GET MANY
   // =========================
 
+  // =========================
+  // CHARACTER CACHE
+  //
+  // Sync used to download every character (with its whole profile) on
+  // every run: hundreds of times a day, most of Supabase's bandwidth. Now
+  // the rows are kept here (and in IndexedDB between visits) and only rows
+  // changed since the last run are asked for. Everything is downloaded
+  // again once a day, which also drops rows purged on another device.
+  // =========================
+
+  const ITEMS_FULL_REFRESH_MS =
+    24 * 60 * 60 * 1000;
+
+  const ITEMS_OVERLAP_MS =
+    5000;
+
+  const itemsCache =
+    new Map();
+
+  const itemsLoading =
+    new Map();
+
+  function rowTime(row) {
+    const ms =
+      Date.parse(
+        String(row?.updated_at || "")
+          .replace(/(\.\d{3})\d+/, "$1")
+      );
+    return Number.isFinite(ms) ? ms : 0;
+  }
+
+  function isNewerRow(incoming, existing) {
+    if (!existing) return true;
+    const a = Number(incoming.version);
+    const b = Number(existing.version);
+    if (Number.isFinite(a) && Number.isFinite(b) && a !== b) return a > b;
+    return rowTime(incoming) >= rowTime(existing);
+  }
+
+  async function fetchItems(session, type, sinceIso) {
+    const params =
+      new URLSearchParams();
+    params.set("user_id", `eq.${session.user.id}`);
+    params.set("entity_type", `eq.${type}`);
+    if (sinceIso) params.set("updated_at", `gte.${sinceIso}`);
+    params.set("order", "updated_at.asc");
+    const { data } =
+      await cloudRequest(
+        `${CLOUD_ITEMS_URL}?${params.toString()}`
+      );
+    return Array.isArray(data) ? data : [];
+  }
+
+  function saveItemsSnapshot(key, entry) {
+    window.ChatiSnapshots?.save(
+      "items:" + key,
+      {
+        rows: [...entry.rows.values()],
+        cursor: entry.cursor,
+        loadedAt: entry.loadedAt
+      }
+    );
+  }
+
+  async function refreshItems(session, type) {
+    const key =
+      session.user.id + ":" + type;
+
+    let entry =
+      itemsCache.get(key) || null;
+
+    if (!entry) {
+      const snapshot =
+        await window.ChatiSnapshots?.load("items:" + key);
+      if (
+        snapshot &&
+        Array.isArray(snapshot.rows) &&
+        Date.now() - Number(snapshot.loadedAt || 0) < ITEMS_FULL_REFRESH_MS
+      ) {
+        entry = {
+          rows: new Map(snapshot.rows.map(row => [row.id, row])),
+          cursor: Number(snapshot.cursor) || 0,
+          loadedAt: Number(snapshot.loadedAt)
+        };
+      }
+    }
+
+    if (
+      !entry ||
+      Date.now() - entry.loadedAt > ITEMS_FULL_REFRESH_MS
+    ) {
+      const rows =
+        await fetchItems(session, type, null);
+      entry = {
+        rows: new Map(rows.map(row => [row.id, row])),
+        cursor: rows.reduce((max, row) => Math.max(max, rowTime(row)), 0),
+        loadedAt: Date.now()
+      };
+      itemsCache.set(key, entry);
+      saveItemsSnapshot(key, entry);
+      return entry;
+    }
+
+    const changed =
+      await fetchItems(
+        session,
+        type,
+        new Date(Math.max(0, entry.cursor - ITEMS_OVERLAP_MS)).toISOString()
+      );
+
+    let updated = false;
+    for (const row of changed) {
+      if (isNewerRow(row, entry.rows.get(row.id))) {
+        entry.rows.set(row.id, row);
+        updated = true;
+      }
+      entry.cursor = Math.max(entry.cursor, rowTime(row));
+    }
+
+    itemsCache.set(key, entry);
+    if (updated) saveItemsSnapshot(key, entry);
+    return entry;
+  }
+
+  async function getAllCached(session, type, includeDeleted) {
+    const key =
+      session.user.id + ":" + type;
+    // Calls that overlap share one request.
+    let pending =
+      itemsLoading.get(key);
+    if (!pending) {
+      pending =
+        refreshItems(session, type)
+          .finally(() => itemsLoading.delete(key));
+      itemsLoading.set(key, pending);
+    }
+    const entry =
+      await pending;
+    return [...entry.rows.values()]
+      .filter(row => includeDeleted || row.deleted_at == null)
+      .sort((a, b) => rowTime(a) - rowTime(b))
+      .map(row => JSON.parse(JSON.stringify(row)));
+  }
+
+  function forgetCachedItem(userId, type, localId) {
+    const key =
+      userId + ":" + type;
+    const entry =
+      itemsCache.get(key);
+    if (!entry) return;
+    for (const [id, row] of entry.rows) {
+      if (String(row.local_id) === String(localId)) entry.rows.delete(id);
+    }
+    saveItemsSnapshot(key, entry);
+  }
+
   async function getAll(
     entityType = null,
     {
@@ -450,6 +606,19 @@
   ) {
     const session =
       await getActiveSession();
+
+    if (
+      entityType &&
+      !since
+    ) {
+      return getAllCached(
+        session,
+        assertAllowedEntityType(
+          entityType
+        ),
+        includeDeleted
+      );
+    }
 
 
     const params =
@@ -792,6 +961,14 @@
       await parseResponse(
         response
       );
+
+
+    // A purged row leaves nothing behind to sync: drop it from the cache.
+    forgetCachedItem(
+      session.user.id,
+      type,
+      id
+    );
 
 
     return (
