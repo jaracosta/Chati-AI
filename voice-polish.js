@@ -189,7 +189,7 @@ export function pickReplyShape(previousReplies = [], random = Math.random) {
   return pool[0].text;
 }
 
-export function buildVoiceAnchor({ characterName = "the character", card = null, profile = "", examples = [], overused = [], gestures = [], shape = "", userAsked = false, appearanceCue = "", story = null, remembered = [], moment = null, matureContent = false, voiceCall = false, language = "en" } = {}) {
+export function buildVoiceAnchor({ characterName = "the character", card = null, profile = "", examples = [], overused = [], gestures = [], shape = "", userAsked = false, appearanceCue = "", story = null, remembered = [], moment = null, matureContent = false, voiceCall = false, language = "en", combat = false } = {}) {
   const name = String(characterName || "the character").trim();
   const lines = [];
   const voice = card?.voice || String(profile || "").replace(/\s+/g, " ").trim().slice(0, 300);
@@ -214,10 +214,14 @@ export function buildVoiceAnchor({ characterName = "the character", card = null,
   const details = (Array.isArray(remembered) ? remembered : []).map(item => String(item || "").replace(/\s+/g, " ").trim().slice(0, 200)).filter(Boolean).slice(0, 3);
   if (details.length) lines.push(`The user told ${name} this before — remember it and use it if it fits: ${details.join("; ")}`);
   if (userAsked) lines.push(`They asked ${name} something: answer it first, in ${name}'s own way.`);
-  let big = moment && typeof moment.guidance === "function" ? moment.guidance(name) : "";
+  // In a fight, "someone is hurt" is part of the fight, not a reason to
+  // stop and comfort: the fight note replaces it.
+  const fight = combat && !voiceCall && !(moment && moment.kind !== "hurt");
+  let big = !fight && moment && typeof moment.guidance === "function" ? moment.guidance(name) : "";
   // On a call the feeling goes into the voice, not into more paragraphs.
   if (big && voiceCall) big = big.replace(/\s*This moment deserves[^.]*\.(?:\))?\.?/, "").replace(/ This moment deserves.*$/, "");
-  if (big) lines.push(`BIG MOMENT — ${big}`);
+  if (fight) lines.push(combatGuidance(name));
+  else if (big) lines.push(`BIG MOMENT — ${big}`);
   else if (shape && !voiceCall) lines.push(`This reply: ${shape}`);
   if (voiceCall) lines.push(`VOICE CALL: write only what ${name} says out loud — 1 to 3 natural spoken sentences, emotion in the voice (at most one tiny **cue** like **laughs** or **sighs**), no narration.`);
   lines.push(`Don't retell what the user just described. React to it as ${name}, with real feeling, and add something of their own — a choice, a line, a move — that takes the scene forward.`);
@@ -363,6 +367,24 @@ const MOMENTS = [
   { kind: "proposal", pattern: /\b(?:marry me|wedding|propos\w*|c[aá]sate conmigo|boda|matrimonio)\b/i,
     guidance: name => `Marriage comes up. A huge, personal moment for ${name}: let them react with real feeling — flustered, moved, teasing, overwhelmed — as they truly would.` }
 ];
+
+// Fights. The rules say never to decide what happens to the user, and a
+// model takes that so far that a character with powers charges an attack,
+// talks, and never lets it go. In a fight this note asks for the move itself.
+const COMBAT_PATTERN = /\b(?:attack\w*|strik(?:e|es|ing)|struck|punch\w*|kick(?:s|ed|ing)?|fight\w*|battle\w*|combat|blast\w*|slash\w*|lunge[sd]?|lunging|dodg\w*|counter(?:s|ed|ing|attack\w*)?|technique\w*|spell\w*|powers?|beam|explo(?:de|des|ded|sion\w*)|slam(?:s|med|ming)?|flings?|flung|hurls?|swing(?:s|ing)?|charg(?:e|es|ed|ing) at|fires? at|destroy\w*|atac\w*|ataque\w*|golpe\w*|golpea\w*|pele\w*|batalla\w*|combate\w*|lanz[aoó]\w*|esquiv\w*|patad\w*|pu[nñ]etazo\w*|t[eé]cnica\w*|poder(?:es)?|explosi[oó]n\w*|embist\w*|contraatac\w*|dispar\w*|destru\w*)\b/i;
+
+export function detectCombat(...texts) {
+  return texts.some(text => COMBAT_PATTERN.test(String(text || "")));
+}
+
+export function hasPowers(character = {}) {
+  return Boolean(character?.hasPowers) ||
+    ["powerSystem", "abilities", "combatStyle"].some(key => String(character?.[key] || "").trim());
+}
+
+function combatGuidance(name) {
+  return `FIGHT — ${name} ACTS in this reply. Commit to a real move and carry it through: attack, counter, dodge and strike back, or unleash a technique — the motion, the power, the force, what it does to the ground, the walls, the air. Use ${name}'s real abilities by name (POWERS & ABILITIES) and respect their limits. Only whether it lands on the user's character, and how they react, is left to the user — so end with the attack hitting the space around them or flying at them, not with a question. Talk stays short: one or two quick lines at most (a taunt, a battle cry), inside the action. If ${name} was just hit or thrown, they get up and hit back. Never charge a move and then stop to talk. Mostly action, 2-3 short paragraphs.`;
+}
 
 export function detectMoment(text) {
   const value = String(text || "");

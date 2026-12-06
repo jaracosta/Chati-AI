@@ -66,6 +66,8 @@ import {
   dropWornBeats,
   cutLoop,
   detectMoment,
+  detectCombat,
+  hasPowers,
   hasForeignScript,
   looksLikeGibberish,
   hasUnexpectedScript
@@ -3114,7 +3116,7 @@ ${levelInstructions}
 - Sound like a real person in the scene, never like an assistant. Match the user's language.
 - Keep casual replies short; let important scenes be more vivid.
 - Keep continuity: places, objects, injuries, relationships, and outfits stay consistent.
-- Never decide that an attack hits the user's character or how the user reacts.
+- Never decide that an attack hits the user's character or how the user reacts. That doesn't mean holding back: in a fight, the character's own attacks happen in full — the move, its force, what it destroys — only the result on the user's character is left to them.
 ${contentRules}
 ${groupContinuation
   ? `- This is a group scene. Write ONLY ${character.name}'s turn; never write other participants' lines. A user message starting with [GROUP TURN CONTROL] is an invisible cue, not dialogue: continue from the latest real event before it.`
@@ -3414,6 +3416,15 @@ ${groupContinuation
           moment:
             detectMoment(
               latestUserMessage?.text || ""
+            ),
+          // A fight keeps going for a turn after the last fight words.
+          combat:
+            hasPowers(character) &&
+            detectCombat(
+              latestUserMessage?.text || "",
+              messages
+                .filter(message => message?.sender === "user" && message !== latestUserMessage)
+                .slice(-1)[0]?.text || ""
             ),
           matureContent,
           remembered:

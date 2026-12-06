@@ -80,3 +80,39 @@ test('polishReply keeps a sentence that runs into an *action* without a full sto
   assert.equal(polishReply(text, []), text);
   assert.equal(polishReply("Fine, probably. *Probably.*", []), "Fine, probably. *Probably.*");
 });
+
+test("detectCombat spots fights in English and Spanish, not small talk", async () => {
+  const { detectCombat } = await import("../voice-polish.js");
+  assert.equal(detectCombat("Toge grabs your hand, twists it, and flings you away; you slam into a wall"), true);
+  assert.equal(detectCombat("I want you to show me some of your power."), true);
+  assert.equal(detectCombat("Lo ataco con un puñetazo"), true);
+  assert.equal(detectCombat("Usa tu técnica más fuerte"), true);
+  assert.equal(detectCombat("Want to grab some coffee later?"), false);
+  assert.equal(detectCombat("¿Cómo estuvo tu día?"), false);
+  assert.equal(detectCombat("hello", "He attacks you from behind"), true);
+});
+
+test("hasPowers reads the toggle or the power fields", async () => {
+  const { hasPowers } = await import("../voice-polish.js");
+  assert.equal(hasPowers({ hasPowers: true }), true);
+  assert.equal(hasPowers({ abilities: "Void hunger" }), true);
+  assert.equal(hasPowers({ name: "Barista", abilities: "  " }), false);
+});
+
+test("buildVoiceAnchor asks for the move itself in a fight", async () => {
+  const { buildVoiceAnchor, detectMoment } = await import("../voice-polish.js");
+  const fight = buildVoiceAnchor({ characterName: "Priseida", combat: true, shape: "Mostly speech in 2-3 short paragraphs." });
+  assert.match(fight, /FIGHT — Priseida ACTS/);
+  assert.match(fight, /Never charge a move and then stop to talk/);
+  assert.doesNotMatch(fight, /This reply: Mostly speech/);
+  // A wound in the fight is part of the fight, not a comfort moment.
+  const hurt = buildVoiceAnchor({ characterName: "Priseida", combat: true, moment: detectMoment("blood runs down his arm") });
+  assert.match(hurt, /FIGHT/);
+  assert.doesNotMatch(hurt, /BIG MOMENT/);
+  // A kiss or a death still wins over the fight.
+  const kiss = buildVoiceAnchor({ characterName: "Priseida", combat: true, moment: detectMoment("she kisses him") });
+  assert.doesNotMatch(kiss, /FIGHT/);
+  // No fight note on a voice call or outside a fight.
+  assert.doesNotMatch(buildVoiceAnchor({ characterName: "Priseida", combat: true, voiceCall: true }), /FIGHT/);
+  assert.doesNotMatch(buildVoiceAnchor({ characterName: "Priseida" }), /FIGHT/);
+});
