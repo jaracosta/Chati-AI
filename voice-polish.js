@@ -373,7 +373,19 @@ const MOMENTS = [
 // talks, and never lets it go. In a fight this note asks for the move itself.
 const COMBAT_PATTERN = /\b(?:attack\w*|strik(?:e|es|ing)|struck|punch\w*|kick(?:s|ed|ing)?|fight\w*|battle\w*|combat|blast\w*|slash\w*|lunge[sd]?|lunging|dodg\w*|counter(?:s|ed|ing|attack\w*)?|technique\w*|spell\w*|powers?|beam|explo(?:de|des|ded|sion\w*)|slam(?:s|med|ming)?|flings?|flung|hurls?|swing(?:s|ing)?|charg(?:e|es|ed|ing) at|fires? at|destroy\w*|atac\w*|ataque\w*|golpe\w*|golpea\w*|pele\w*|batalla\w*|combate\w*|lanz[aoó]\w*|esquiv\w*|patad\w*|pu[nñ]etazo\w*|t[eé]cnica\w*|poder(?:es)?|explosi[oó]n\w*|embist\w*|contraatac\w*|dispar\w*|destru\w*)\b/i;
 
+// The user ends the fight: the character loses control of the body, the
+// power is stopped, a truce, a surrender. Fight words may still be in that
+// message ("the power in your hands comes to a halt"), but it's over.
+const FIGHT_END_PATTERN = /\b(?:halt\w*|takes? (?:back )?control|took (?:back )?control|tak(?:es|ing) over|regains? control|loses? control|seal(?:s|ed|ing)? (?:you|her|him|them|away)|truce|surrender\w*|ceasefire|calms? down|it'?s over|fight is over|toma(?:r)? el control|tom[oó] el control|recuper\w* el control|pierde el control|se detiene|se detuvo|tregua|se rinde|rendirse|sellad\w*|la pelea termin\w*|se acab[oó])\b/i;
+
+export function fightEnded(text) {
+  return FIGHT_END_PATTERN.test(String(text || ""));
+}
+
+// texts[0] is the user's latest message; when it ends the fight, there is
+// no fight note even if the message before was all fighting.
 export function detectCombat(...texts) {
+  if (fightEnded(texts[0])) return false;
   return texts.some(text => COMBAT_PATTERN.test(String(text || "")));
 }
 
@@ -383,7 +395,7 @@ export function hasPowers(character = {}) {
 }
 
 function combatGuidance(name) {
-  return `FIGHT — ${name} ACTS in this reply. Commit to a real move and carry it through: attack, counter, dodge and strike back, or unleash a technique — the motion, the power, the force, what it does to the ground, the walls, the air. Use ${name}'s real abilities by name (POWERS & ABILITIES) and respect their limits. Only whether it lands on the user's character, and how they react, is left to the user — so end with the attack hitting the space around them or flying at them, not with a question. Talk stays short: one or two quick lines at most (a taunt, a battle cry), inside the action. If ${name} was just hit or thrown, they get up and hit back. Never charge a move and then stop to talk. Mostly action, 2-3 short paragraphs.`;
+  return `FIGHT — ${name} ACTS in this reply. Commit to a real move and carry it through: attack, counter, dodge and strike back, or unleash a technique — the motion, the power, the force, what it does to the ground, the walls, the air. Use ${name}'s real abilities by name (POWERS & ABILITIES) and respect their limits. Only whether it lands on the user's character, and how they react, is left to the user — so end with the attack hitting the space around them or flying at them, not with a question. Talk stays short: one or two quick lines at most (a taunt, a battle cry), inside the action. If ${name} was just hit or thrown, they get up and hit back. Never charge a move and then stop to talk. One clear move per reply, aimed at the opponent — not at everything around. Only while the fight is really on: if the user's message stops it (someone takes control, the power is halted, a truce, the opponent leaves), ${name} attacks nothing — the anger shows in words and attitude instead. Mostly action, 2-3 short paragraphs.`;
 }
 
 export function detectMoment(text) {
