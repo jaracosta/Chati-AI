@@ -116,3 +116,12 @@ test("buildVoiceAnchor asks for the move itself in a fight", async () => {
   assert.doesNotMatch(buildVoiceAnchor({ characterName: "Priseida", combat: true, voiceCall: true }), /FIGHT/);
   assert.doesNotMatch(buildVoiceAnchor({ characterName: "Priseida" }), /FIGHT/);
 });
+
+test("no fight note once the user ends the fight", async () => {
+  const { detectCombat, fightEnded } = await import("../voice-polish.js");
+  const stop = "The hero manages to dodge just in time and is about to launch a counterattack, but then... Jinwu finally manages to take control, and the power in your hands comes to a halt; you are now inside Jinwu's mind.";
+  assert.equal(fightEnded(stop), true);
+  assert.equal(detectCombat(stop, "He attacks you"), false);
+  assert.equal(detectCombat("Jinwu toma el control y el poder se detiene", "Lo ataco"), false);
+  assert.equal(detectCombat("He blocks your punch and strikes back"), true);
+});
