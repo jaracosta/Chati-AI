@@ -112,11 +112,15 @@ export function createChatProvider(env, openai) {
           // Claude Sonnet 5.5 always thinks first (OpenRouter rejects turning it
           // off). Give the thinking its own small budget on top of the reply's,
           // so it neither cuts the reply short nor delays it for long.
-          max_tokens: request.max_output_tokens + (isClaude(model) ? CLAUDE_THINKING_TOKENS : 0),
+          // Grok 4.x is a reasoning model too: keep the thinking short (low
+          // effort) and give it the same room, so it doesn't eat the reply.
+          max_tokens: request.max_output_tokens + (isClaude(model) || isGrok(model) ? CLAUDE_THINKING_TOKENS : 0),
           ...(isClaude(model) ? { reasoning: { max_tokens: CLAUDE_THINKING_TOKENS } } : {}),
+          ...(isGrok(model) ? { reasoning: { effort: "low" } } : {}),
           // With thinking on, Claude accepts no sampling settings (temperature
-          // must stay at its default).
-          ...(isClaude(model) ? {} : request.sampling || {}),
+          // must stay at its default). Grok's reasoning models reject the
+          // repetition penalties: only temperature and top_p go.
+          ...(isClaude(model) ? {} : isGrok(model) ? grokSampling(request.sampling) : request.sampling || {}),
           // Prefer the providers that start answering soonest (OpenRouter's
           // default leans on price). OPENROUTER_PROVIDER_SORT=price|throughput
           // changes it; "off" leaves OpenRouter's default.
@@ -198,6 +202,20 @@ export function claudeMessages(messages) {
     }
     out.push(message);
   });
+  return out;
+}
+
+// xAI's Grok (x-ai/grok-4.7 …), not its image, video or speech models.
+export function isGrok(model) {
+  return /(?:^|\/)grok-\d/i.test(String(model || ""));
+}
+
+export function grokSampling(sampling = {}) {
+  const out = {};
+  for (const key of ["temperature", "top_p"]) {
+    const value = Number(sampling?.[key]);
+    if (Number.isFinite(value)) out[key] = value;
+  }
   return out;
 }
 
