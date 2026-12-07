@@ -166,3 +166,23 @@ test('a streamed reply reports finish_reason so a reply cut by max_tokens can be
     assert.equal(completed.finish_reason, 'length');
   } finally { globalThis.fetch = originalFetch; }
 });
+
+test('Grok 4.x thinks briefly, gets room for it, and gets no repetition penalties', async () => {
+  const { isGrok } = await import('../chat-provider.js');
+  assert.equal(isGrok('x-ai/grok-4.7'), true);
+  assert.equal(isGrok('x-ai/grok-stt-2.0'), false);
+  assert.equal(isGrok('x-ai/grok-imagine-image-2.0'), false);
+  const originalFetch = globalThis.fetch;
+  let payload;
+  globalThis.fetch = async (url, options) => { payload = JSON.parse(options.body); return new Response(JSON.stringify({ choices: [{ message: { content: 'ok' } }] }), { headers: { 'content-type': 'application/json' } }); };
+  try {
+    await createChatProvider({ OPENROUTER_API_KEY: 'k' }, {}).responses.create({ model: 'x-ai/grok-4.7', instructions: 'You are Astrid.', input: [{ role: 'user', content: 'hi' }], stream: false, max_output_tokens: 100, sampling: { temperature: 0.7, top_p: 1, min_p: 0.1, frequency_penalty: 0.1, presence_penalty: 0.15, repetition_penalty: 1.04 } });
+    assert.deepEqual(payload.reasoning, { effort: 'low' });
+    assert.equal(payload.max_tokens, 1124);
+    assert.equal(payload.temperature, 0.7);
+    assert.equal(payload.top_p, 1);
+    assert.equal(payload.presence_penalty, undefined);
+    assert.equal(payload.frequency_penalty, undefined);
+    assert.equal(payload.min_p, undefined);
+  } finally { globalThis.fetch = originalFetch; }
+});
