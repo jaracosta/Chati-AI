@@ -189,7 +189,7 @@ export function pickReplyShape(previousReplies = [], random = Math.random) {
   return pool[0].text;
 }
 
-export function buildVoiceAnchor({ characterName = "the character", card = null, profile = "", examples = [], overused = [], gestures = [], shape = "", userAsked = false, appearanceCue = "", story = null, remembered = [], moment = null, matureContent = false, voiceCall = false, language = "en", combat = false } = {}) {
+export function buildVoiceAnchor({ characterName = "the character", card = null, profile = "", examples = [], overused = [], gestures = [], shape = "", userAsked = false, appearanceCue = "", story = null, remembered = [], moment = null, matureContent = false, voiceCall = false, language = "en", combat = false, fightBreather = false } = {}) {
   const name = String(characterName || "the character").trim();
   const lines = [];
   const voice = card?.voice || String(profile || "").replace(/\s+/g, " ").trim().slice(0, 300);
@@ -220,7 +220,7 @@ export function buildVoiceAnchor({ characterName = "the character", card = null,
   let big = !fight && moment && typeof moment.guidance === "function" ? moment.guidance(name) : "";
   // On a call the feeling goes into the voice, not into more paragraphs.
   if (big && voiceCall) big = big.replace(/\s*This moment deserves[^.]*\.(?:\))?\.?/, "").replace(/ This moment deserves.*$/, "");
-  if (fight) lines.push(combatGuidance(name));
+  if (fight) lines.push(combatGuidance(name, fightBreather));
   else if (big) lines.push(`BIG MOMENT — ${big}`);
   else if (shape && !voiceCall) lines.push(`This reply: ${shape}`);
   if (voiceCall) lines.push(`VOICE CALL: write only what ${name} says out loud — 1 to 3 natural spoken sentences, emotion in the voice (at most one tiny **cue** like **laughs** or **sighs**), no narration.`);
@@ -394,8 +394,26 @@ export function hasPowers(character = {}) {
     ["powerSystem", "abilities", "combatStyle"].some(key => String(character?.[key] || "").trim());
 }
 
-function combatGuidance(name) {
-  return `FIGHT — ${name} ACTS in this reply. Commit to a real move and carry it through: attack, counter, dodge and strike back, or unleash a technique — the motion, the power, the force, what it does to the ground, the walls, the air. Use ${name}'s real abilities by name (POWERS & ABILITIES) and respect their limits. Only whether it lands on the user's character, and how they react, is left to the user — so end with the attack hitting the space around them or flying at them, not with a question. Talk stays short: one or two quick lines at most (a taunt, a battle cry), inside the action. If ${name} was just hit or thrown, they get up and hit back. Never charge a move and then stop to talk. One clear move per reply, aimed at the opponent — not at everything around. Only while the fight is really on: if the user's message stops it (someone takes control, the power is halted, a truce, the opponent leaves), ${name} attacks nothing — the anger shows in words and attitude instead. Mostly action, 2-3 short paragraphs.`;
+// Mostly narrated action (the parts inside * or **), little speech.
+export function actionHeavy(reply) {
+  const text = String(reply || "");
+  const total = text.replace(/\*/g, "").trim().length;
+  if (!total) return false;
+  const action = (text.match(/\*{1,2}[^*]+\*{1,2}/g) || []).join("").replace(/\*/g, "").length;
+  return action / total >= 0.6;
+}
+
+function combatGuidance(name, breather = false) {
+  return [
+    `FIGHT — ${name} fights like themselves, and a fight has a rhythm. Pick what this moment calls for, the way ${name} would:`,
+    `strike — when ${name} attacks, the attack happens in full (the motion, the force, what it does to the ground, the walls, the air), using their real abilities by name (POWERS & ABILITIES) and their limits; never charge a move and then stop to talk;`,
+    `read the opponent — an analytical or arrogant fighter can stop to study a technique, name its weakness, mock it or say why it won't work, then act on it;`,
+    `feel it — if ${name} is badly hurt, outmatched or afraid, show it: the pain, catching their breath, taking a moment to get back up, fear or doubt they may hide behind pride. Those pauses are where talk happens: taunts, questions, even a real exchange with the opponent.`,
+    breather
+      ? `The last replies were all attacks: this one is a pause — ${name} reads the opponent, feels what they've taken, or talks — unless the user just attacked and ${name} has to react.`
+      : `Don't do the same thing every reply: after a run of attacks a pause fits, after a pause the fight picks up again.`,
+    `When ${name} attacks, one move, aimed at the opponent — whether it lands on the user's character and how they react is up to the user, so end with it flying at them or hitting around them, not with a question. If the user's message stops the fight (someone takes control, the power is halted, a truce, the opponent leaves), ${name} attacks nothing — the anger shows in words and attitude. 2-3 short paragraphs, up to 4 when a pause turns into a real exchange.`
+  ].join(" ");
 }
 
 export function detectMoment(text) {

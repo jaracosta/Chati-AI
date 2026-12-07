@@ -102,8 +102,8 @@ test("hasPowers reads the toggle or the power fields", async () => {
 test("buildVoiceAnchor asks for the move itself in a fight", async () => {
   const { buildVoiceAnchor, detectMoment } = await import("../voice-polish.js");
   const fight = buildVoiceAnchor({ characterName: "Priseida", combat: true, shape: "Mostly speech in 2-3 short paragraphs." });
-  assert.match(fight, /FIGHT — Priseida ACTS/);
-  assert.match(fight, /Never charge a move and then stop to talk/);
+  assert.match(fight, /FIGHT — Priseida fights like themselves/);
+  assert.match(fight, /never charge a move and then stop to talk/);
   assert.doesNotMatch(fight, /This reply: Mostly speech/);
   // A wound in the fight is part of the fight, not a comfort moment.
   const hurt = buildVoiceAnchor({ characterName: "Priseida", combat: true, moment: detectMoment("blood runs down his arm") });
@@ -124,4 +124,16 @@ test("no fight note once the user ends the fight", async () => {
   assert.equal(detectCombat(stop, "He attacks you"), false);
   assert.equal(detectCombat("Jinwu toma el control y el poder se detiene", "Lo ataco"), false);
   assert.equal(detectCombat("He blocks your punch and strikes back"), true);
+});
+
+test("fights have a rhythm: pauses to read, hurt and talk", async () => {
+  const { buildVoiceAnchor, actionHeavy } = await import("../voice-polish.js");
+  const note = buildVoiceAnchor({ characterName: "Sukuna", combat: true });
+  assert.match(note, /read the opponent/);
+  assert.match(note, /taking a moment to get back up/);
+  assert.match(note, /Never charge a move and then stop to talk/i);
+  assert.doesNotMatch(note, /this one is a pause/);
+  assert.match(buildVoiceAnchor({ characterName: "Sukuna", combat: true, fightBreather: true }), /this one is a pause/);
+  assert.equal(actionHeavy("*He slams the bead forward and the floor peels up in long strips.* Die."), true);
+  assert.equal(actionHeavy("*Smirks.* You call that a technique? Your footwork gives everything away, brat."), false);
 });
