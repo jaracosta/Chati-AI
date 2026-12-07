@@ -68,6 +68,7 @@ import {
   detectMoment,
   detectCombat,
   hasPowers,
+  actionHeavy,
   hasForeignScript,
   looksLikeGibberish,
   hasUnexpectedScript
@@ -3426,6 +3427,10 @@ ${groupContinuation
                 .filter(message => message?.sender === "user" && message !== latestUserMessage)
                 .slice(-1)[0]?.text || ""
             ),
+          // After two all-action replies in a row, the fight takes a breath.
+          fightBreather:
+            previousReplies.length >= 2 &&
+            previousReplies.slice(-2).every(actionHeavy),
           matureContent,
           remembered:
             relevantDetails(
