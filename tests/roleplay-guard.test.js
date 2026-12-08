@@ -227,3 +227,11 @@ test('No Filter characters use the uncensored model; it can be changed or turned
   assert.equal(noFilterModel({ OPENROUTER_API_KEY: 'k', NO_FILTER_MODEL: 'c/d', MATURE_FALLBACK_MODEL: 'a/b' }), 'c/d');
   assert.equal(noFilterModel({ OPENROUTER_API_KEY: 'k', NO_FILTER_MODEL: 'off' }), '');
 });
+
+test('adultModel uses ADULT_MODEL, else the No Filter model', async () => {
+  const { adultModel } = await import('../roleplay-guard.js');
+  assert.equal(adultModel({}), '');
+  assert.equal(adultModel({ OPENROUTER_API_KEY: 'k', ADULT_MODEL: 'nousresearch/hermes-4-405b', NO_FILTER_MODEL: 'x-ai/grok-4.7' }), 'nousresearch/hermes-4-405b');
+  assert.equal(adultModel({ OPENROUTER_API_KEY: 'k', NO_FILTER_MODEL: 'x-ai/grok-4.7' }), 'x-ai/grok-4.7');
+  assert.equal(adultModel({ OPENROUTER_API_KEY: 'k', ADULT_MODEL: 'off' }), '');
+});

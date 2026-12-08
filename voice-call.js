@@ -600,6 +600,7 @@
           memory: chat && typeof createMemoryPayload === "function" ? createMemoryPayload(chat.memory) : {},
           roleplayLevel: typeof normalizeRoleplayLevel === "function" && typeof roleplayLevel !== "undefined" ? normalizeRoleplayLevel(roleplayLevel) : undefined,
           matureContent: typeof isMatureContentEnabled === "function" ? isMatureContentEnabled() : false,
+          contentLevel: typeof getContentLevel === "function" ? getContentLevel() : "filter",
           voiceCall: true
         })
       });
