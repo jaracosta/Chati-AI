@@ -67,7 +67,7 @@
   <link rel="stylesheet" href="account-profile-v6.css?v=15.6.0">
   <link rel="stylesheet" href="media-v6.css?v=7.0.0">
   <link rel="stylesheet" href="app-polish-v6.css?v=6.3.0">
-  <link rel="stylesheet" href="ui-smooth-v7.css?v=13.0.3">
+  <link rel="stylesheet" href="ui-smooth-v7.css?v=13.1.0">
   <link rel="stylesheet" href="app-shell-v8.css?v=8.2.2">
   <link rel="stylesheet" href="chati-v8.css?v=15.4.0">
   <link rel="stylesheet" href="polish-v9.css?v=9.0.0">
@@ -949,6 +949,23 @@
               </button>
             </div>
 
+            <div class="no-filter-row adult-filter-row">
+              <div class="mature-content-copy">
+                <strong>Adult</strong>
+                <span id="characterAdultNote">Explicit scenes stay off.</span>
+              </div>
+              <button
+                id="characterAdultToggle"
+                type="button"
+                class="mature-content-toggle"
+                role="switch"
+                aria-checked="false"
+                aria-label="Adult"
+              >
+                <span class="mature-content-knob"></span>
+              </button>
+            </div>
+
             
 
           </section>
@@ -1400,6 +1417,23 @@
                 role="switch"
                 aria-checked="false"
                 aria-label="No Filter"
+              >
+                <span class="mature-content-knob"></span>
+              </button>
+            </div>
+
+            <div class="no-filter-row adult-filter-row">
+              <div class="mature-content-copy">
+                <strong>Adult</strong>
+                <span id="groupAdultNote">Explicit scenes stay off.</span>
+              </div>
+              <button
+                id="groupAdultToggle"
+                type="button"
+                class="mature-content-toggle"
+                role="switch"
+                aria-checked="false"
+                aria-label="Adult"
               >
                 <span class="mature-content-knob"></span>
               </button>
@@ -2152,6 +2186,36 @@
   <!-- =========================
        CREATE CHOICE
   ========================== -->
+
+  <div
+    id="adultTermsDialog"
+    class="adult-terms-dialog hidden"
+    aria-hidden="true"
+  >
+    <div
+      class="adult-terms-panel"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="adultTermsTitle"
+    >
+      <h2 id="adultTermsTitle">Adult mode — terms</h2>
+      <p>Adult mode lets this character write explicit sexual scenes and graphic content. Before turning it on, read and accept these terms:</p>
+      <ul>
+        <li><strong>18+ only.</strong> You must be 18 or older (or the age of majority where you live). If you are under 18, you may not use Adult mode.</li>
+        <li><strong>Adults only in the story.</strong> Every character in a sexual scene must be an adult. Sexual content involving minors, or characters with a childlike body or behavior, is never allowed — in any mode, whatever the claimed age — and will always be refused.</li>
+        <li><strong>It's fiction written by AI.</strong> Replies are generated automatically and may be inaccurate or upsetting. Don't use it to sexualize real people.</li>
+        <li><strong>Your choice, your device.</strong> Adult mode is switched on per character or group, and you can turn it off at any time. Keep your device private if others use it.</li>
+      </ul>
+      <label class="adult-terms-check">
+        <input id="adultTermsCheck" type="checkbox">
+        <span>I am 18 years or older and I accept these terms.</span>
+      </label>
+      <div class="adult-terms-actions">
+        <button id="adultTermsCancel" type="button" class="adult-terms-cancel">Cancel</button>
+        <button id="adultTermsAccept" type="button" class="adult-terms-accept" disabled>I agree</button>
+      </div>
+    </div>
+  </div>
 
   <div
     id="createChoiceModal"
@@ -3307,7 +3371,7 @@
   </script>
 
   <script src="chat-recall.js?v=14.7.0"></script>
-  <script src="script.js?v=15.10.0"></script>
+  <script src="script.js?v=15.11.0"></script>
 
   <!-- =========================
        V4.0.1 — SUPABASE AUTH
@@ -3380,7 +3444,7 @@
   <script src="character-voice.js?v=16.1.0"></script>
   <script src="home-v15.js?v=15.0.0"></script>
   <script src="mini-window.js?v=15.5.2"></script>
-  <script src="voice-call.js?v=16.2.0"></script>
+  <script src="voice-call.js?v=16.3.0"></script>
 
 </body>
 </html>

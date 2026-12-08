@@ -5091,6 +5091,10 @@ function normalizeCharacter(
     // Filter / No Filter switch (Edit character).
     noFilter:
       character?.noFilter === true,
+    // Adult (explicit) sits on top of No Filter.
+    adultContent:
+      character?.noFilter === true &&
+      character?.adultContent === true,
 
     replyLength:
       ["auto", "short", "medium", "long"].includes(
@@ -6847,6 +6851,10 @@ function resetCharacterForm() {
     false
   );
 
+  setAdultToggle(
+    false
+  );
+
   characterHasPowers.checked =
     false;
 
@@ -6928,6 +6936,11 @@ function fillCharacterForm(
     setNoFilterToggle(
       normalized.noFilter &&
         isAdultConfirmed()
+    );
+
+    setAdultToggle(
+      normalized.adultContent &&
+        hasAcceptedAdultTerms()
     );
 
     if (characterReplyLength) {
@@ -8259,6 +8272,13 @@ function showGroupCreateView(
   setNoFilterToggle(
     groupToEdit?.noFilter === true &&
       isAdultConfirmed(),
+    "group"
+  );
+
+  setAdultToggle(
+    groupToEdit?.noFilter === true &&
+      groupToEdit?.adultContent === true &&
+      hasAcceptedAdultTerms(),
     "group"
   );
 
@@ -12270,6 +12290,13 @@ groupForm?.addEventListener(
           isNoFilterToggleOn(
             "group"
           ),
+        adultContent:
+          isNoFilterToggleOn(
+            "group"
+          ) &&
+          isAdultToggleOn(
+            "group"
+          ),
         isGroup: true,
         memberIds
       });
@@ -12648,6 +12675,10 @@ characterForm.addEventListener(
             ?.getAttribute(
               "aria-checked"
             ) === "true",
+
+        adultContent:
+          isNoFilterToggleOn() &&
+          isAdultToggleOn(),
 
                 replyLength:
           characterReplyLength?.value ||
@@ -20084,6 +20115,9 @@ async function requestCharacterReply(
             matureContent:
               isMatureContentEnabled(),
 
+            contentLevel:
+              getContentLevel(),
+
             groupContinuation,
 
             earlierChat
@@ -21728,16 +21762,174 @@ function isAdultConfirmed() {
 // Unfiltered replies only for a character or group switched to No Filter, and only
 // after the adult confirmation. The rule about minors applies always
 // (server.js buildContentRules).
+// Filter (main model), No Filter (fights and dark themes, Grok) or Adult
+// (explicit), per character or group. Groups have their own switches (Edit
+// group); the members' switches do not apply inside a group.
+function getContentLevel(
+  character = currentCharacter
+) {
+
+  if (
+    !character ||
+    character.noFilter !== true ||
+    !isAdultConfirmed()
+  ) {
+
+    return "filter";
+
+  }
+
+  return character.adultContent === true &&
+    hasAcceptedAdultTerms()
+    ? "adult"
+    : "noFilter";
+
+}
+
+// Explicit content (chat, images, Chati): Adult mode only.
 function isMatureContentEnabled(
   character = currentCharacter
 ) {
 
-  // Groups have their own switch (Edit group); the members' switches do
-  // not apply inside a group.
-  return Boolean(
-    character &&
-      character.noFilter === true
-  ) && isAdultConfirmed();
+  return getContentLevel(
+    character
+  ) === "adult";
+
+}
+
+// Adult mode: terms accepted on this device (18+ and the rules).
+const ADULT_TERMS_KEY =
+  "chatiAdultTermsV1";
+
+function hasAcceptedAdultTerms() {
+
+  try {
+
+    return Boolean(
+      JSON.parse(
+        localStorage.getItem(ADULT_TERMS_KEY) || "null"
+      )?.acceptedAt
+    );
+
+  }
+
+  catch (_) {
+
+    return false;
+
+  }
+
+}
+
+// The terms dialog; resolves true only when the box is ticked and
+// "I agree" is pressed.
+function askAdultTerms() {
+
+  const dialog =
+    document.getElementById(
+      "adultTermsDialog"
+    );
+
+  const check =
+    document.getElementById(
+      "adultTermsCheck"
+    );
+
+  const accept =
+    document.getElementById(
+      "adultTermsAccept"
+    );
+
+  const cancel =
+    document.getElementById(
+      "adultTermsCancel"
+    );
+
+  if (
+    !dialog ||
+    !check ||
+    !accept ||
+    !cancel
+  ) {
+
+    return Promise.resolve(false);
+
+  }
+
+  check.checked = false;
+  accept.disabled = true;
+  dialog.classList.remove("hidden");
+  dialog.setAttribute("aria-hidden", "false");
+
+  return new Promise(resolve => {
+
+    const done = agreed => {
+
+      dialog.classList.add("hidden");
+      dialog.setAttribute("aria-hidden", "true");
+      check.onchange = null;
+      accept.onclick = null;
+      cancel.onclick = null;
+      dialog.onclick = null;
+
+      if (agreed) {
+
+        try {
+
+          localStorage.setItem(
+            ADULT_TERMS_KEY,
+            JSON.stringify({
+              version: 1,
+              acceptedAt: new Date().toISOString()
+            })
+          );
+
+          localStorage.setItem(
+            ADULT_CONFIRMED_KEY,
+            "yes"
+          );
+
+        }
+
+        catch (_) {}
+
+      }
+
+      resolve(agreed);
+
+    };
+
+    check.onchange = () => {
+
+      accept.disabled =
+        !check.checked;
+
+    };
+
+    accept.onclick = () => {
+
+      if (check.checked) {
+
+        done(true);
+
+      }
+
+    };
+
+    cancel.onclick = () =>
+      done(false);
+
+    dialog.onclick = event => {
+
+      if (event.target === dialog) {
+
+        done(false);
+
+      }
+
+    };
+
+  });
 
 }
 
@@ -21818,6 +22010,116 @@ function isNoFilterToggleOn(
 
 }
 
+// Adult switches (explicit), under Filter / No Filter.
+const ADULT_SWITCHES = {
+  character: ["characterAdultToggle", "characterAdultNote"],
+  group: ["groupAdultToggle", "groupAdultNote"]
+};
+
+function setAdultToggle(
+  on,
+  which = "character"
+) {
+
+  const [toggleId, noteId] =
+    ADULT_SWITCHES[which];
+
+  const toggle =
+    document.getElementById(
+      toggleId
+    );
+
+  if (!toggle) {
+
+    return;
+
+  }
+
+  toggle.setAttribute(
+    "aria-checked",
+    on ? "true" : "false"
+  );
+
+  toggle.classList.toggle(
+    "is-on",
+    Boolean(on)
+  );
+
+  const note =
+    document.getElementById(
+      noteId
+    );
+
+  if (note) {
+
+    note.textContent =
+      on
+        ? "Explicit scenes are allowed (18+)."
+        : "Explicit scenes stay off.";
+
+  }
+
+}
+
+function isAdultToggleOn(
+  which = "character"
+) {
+
+  return document
+    .getElementById(
+      ADULT_SWITCHES[which][0]
+    )
+    ?.getAttribute(
+      "aria-checked"
+    ) === "true";
+
+}
+
+Object.keys(ADULT_SWITCHES).forEach(which => {
+
+  document
+    .getElementById(
+      ADULT_SWITCHES[which][0]
+    )
+    ?.addEventListener(
+      "click",
+      async () => {
+
+        const turningOn =
+          !isAdultToggleOn(
+            which
+          );
+
+        if (
+          turningOn &&
+          !hasAcceptedAdultTerms() &&
+          !(await askAdultTerms())
+        ) {
+
+          return;
+
+        }
+
+        setAdultToggle(
+          turningOn,
+          which
+        );
+
+        // Adult works on top of No Filter.
+        if (turningOn) {
+
+          setNoFilterToggle(
+            true,
+            which
+          );
+
+        }
+
+      }
+    );
+
+});
+
 Object.keys(FILTER_SWITCHES).forEach(which => {
 
   document
@@ -21865,6 +22167,16 @@ Object.keys(FILTER_SWITCHES).forEach(which => {
           turningOn,
           which
         );
+
+        // Without No Filter there is no Adult.
+        if (!turningOn) {
+
+          setAdultToggle(
+            false,
+            which
+          );
+
+        }
 
       }
     );

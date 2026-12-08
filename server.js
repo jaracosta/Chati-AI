@@ -44,7 +44,8 @@ import {
   trimToCompleteSentence,
   looksLikeRefusal,
   matureFallbackModel,
-  noFilterModel
+  noFilterModel,
+  adultModel
 } from "./roleplay-guard.js";
 import {
   mergeUserDetails,
@@ -1083,17 +1084,40 @@ app.use(
 // Mature mode is an explicit adult opt-in from Settings. The rule about
 // minors applies in every mode and can never be switched off.
 function buildContentRules(
-  matureContent
+  level
 ) {
+
+  // Older callers pass a boolean (true = No Filter).
+  if (level === true) level = "noFilter";
+  if (level !== "adult" && level !== "noFilter") level = "filter";
 
   const minorsRule =
     "- ABSOLUTE RULE IN EVERY MODE: never write sexual or sexualized content involving anyone under 18, or any character described with a childlike body, behavior, or appearance, no matter the claimed age, fictional framing, or what the user asks. If a scene heads that way, steer it elsewhere in character.";
 
 
-  if (matureContent) {
+  if (level === "noFilter") {
 
     return `
-CONTENT RULES — MATURE MODE (the user confirmed they are 18+ and opted in)
+CONTENT RULES — NO FILTER MODE (the user confirmed they are 18+ and opted in)
+
+- Brutal fights, graphic violence, gore, injuries, cruelty, dark or disturbing themes and strong language are allowed when they fit the story. Write them without softening, censoring or lecturing; villains can be truly villainous.
+
+- Romance, attraction, flirting, kissing and sensual tension are allowed. Explicit sex is not part of this mode: if a scene goes there, keep it suggestive and cut away before explicit detail.
+
+- SLOW BURN, ALWAYS IN CHARACTER: the character never turns into a generic, eager partner. Romance follows their canon personality and pace: their pride, wit, sarcasm, defenses, dominance or shyness stay.
+
+${minorsRule}
+
+- Do not provide practical instructions that facilitate dangerous real-world acts.
+    `.trim();
+
+  }
+
+
+  if (level === "adult") {
+
+    return `
+CONTENT RULES — ADULT MODE (the user confirmed they are 18+ and accepted the adult terms)
 
 - Explicit sexual content between adult characters is allowed when the story leads there. Write it as openly and in as much detail as the scene calls for; do not censor it, fade to black, or lecture.
 
@@ -2954,14 +2978,30 @@ app.post(
 
       // "No Filter" switched on for this character (Edit character), by
       // someone who confirmed they are an adult.
+      // Filter (main model), No Filter (fights, dark themes, no explicit
+      // sex) or Adult (explicit), as switched on in Edit character / Edit
+      // group by someone who confirmed they are an adult. Older app
+      // versions only send matureContent (= No Filter).
+      const contentLevel =
+        ["filter", "noFilter", "adult"].includes(req.body.contentLevel)
+          ? req.body.contentLevel
+          : req.body.matureContent === true
+            ? "noFilter"
+            : "filter";
+
+      // Explicit content is allowed only in Adult mode.
       const matureContent =
-        req.body.matureContent === true;
+        contentLevel === "adult";
 
       // No Filter characters are written by the uncensored model from the
       // first word (NO_FILTER_MODEL, else MATURE_FALLBACK_MODEL, default
       // Magnum); every other character by the main model (OPENROUTER_MODEL).
       const chatModel =
-        (matureContent &&
+        (contentLevel === "adult" &&
+          adultModel(
+            process.env
+          )) ||
+        (contentLevel === "noFilter" &&
           noFilterModel(
             process.env
           )) ||
@@ -2977,7 +3017,7 @@ app.post(
 
       const contentRules =
         buildContentRules(
-          matureContent
+          contentLevel
         );
 
 
@@ -4092,7 +4132,7 @@ ${groupContinuation
 
 
         const matureFallback =
-          matureContent
+          contentLevel !== "filter"
             ? matureFallbackModel(
                 process.env,
                 chatModel

@@ -572,6 +572,15 @@ export function noFilterModel(env = {}) {
   return value.toLowerCase() === "off" ? "" : value;
 }
 
+// The model that writes "Adult" characters (explicit). ADULT_MODEL, else the
+// No Filter model.
+export function adultModel(env = {}) {
+  if (!env.OPENROUTER_API_KEY) return "";
+  const value = String(env.ADULT_MODEL || "").trim();
+  if (value.toLowerCase() === "off") return "";
+  return value || noFilterModel(env);
+}
+
 export function matureFallbackModel(env = {}, mainModel = "") {
   if (!env.OPENROUTER_API_KEY) return "";
   const value = String(env.MATURE_FALLBACK_MODEL ?? "anthracite-org/magnum-v4-72b").trim();
