@@ -3007,6 +3007,12 @@ app.post(
           )) ||
         MODEL;
 
+      // Which level and model this reply uses (no chat text), so the logs
+      // show whether Adult / No Filter really reached their models.
+      console.log(
+        `💬 Chat reply — level: ${contentLevel}, model: ${chatModel}`
+      );
+
 
       // A voice call (voice-call.js): the reply is spoken by the
       // character's voice, so it is speech only and short.
