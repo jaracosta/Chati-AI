@@ -529,7 +529,9 @@
     "Web research: on": "Investigar en la web: activado",
     "Web research: off": "Investigar en la web: desactivado",
     "Open Chati, your assistant": "Abrir a Chati, tu asistente",
-    "Chati couldn't answer right now. Please try again.": "Chati no pudo responder ahora. Inténtalo de nuevo."
+    "Chati couldn't answer right now. Please try again.": "Chati no pudo responder ahora. Inténtalo de nuevo.",
+    "Character language": "Idioma de los personajes",
+    "The language characters reply in.": "El idioma en que responden los personajes."
   };
 
   // Interface strings that include a name or number.
@@ -690,12 +692,53 @@
     });
   }
 
+  // Character language (Automatic / English / Español): the language the
+  // characters reply in. Automatic follows each message the user writes.
+  const REPLY_LANGUAGE_KEY = "chatiReplyLanguageV1";
+
+  function getReplyLanguage() {
+    try {
+      const value = localStorage.getItem(REPLY_LANGUAGE_KEY);
+      return value === "en" || value === "es" ? value : "auto";
+    } catch (_) {
+      return "auto";
+    }
+  }
+
+  function addReplyLanguageSetting() {
+    const anchor = document.querySelector(".v8-language-row");
+    if (!anchor || document.getElementById("v8ReplyLanguageSelect")) return;
+
+    const row = document.createElement("label");
+    row.className = "mature-content-row v8-language-row v8-reply-language-row";
+    row.innerHTML =
+      '<div class="mature-content-copy"><strong>' + translate("Character language") + '</strong>' +
+        '<span>' + translate("The language characters reply in.") + '</span></div>' +
+      '<select id="v8ReplyLanguageSelect" class="v8-language-select">' +
+        '<option value="auto">' + translate("Automatic") + '</option>' +
+        '<option value="en">English</option>' +
+        '<option value="es">Español</option>' +
+      '</select>';
+    anchor.insertAdjacentElement("afterend", row);
+
+    const select = row.querySelector("select");
+    select.value = getReplyLanguage();
+    select.addEventListener("change", () => {
+      try {
+        localStorage.setItem(REPLY_LANGUAGE_KEY, select.value);
+      } catch (_) {}
+    });
+  }
+
+  window.getReplyLanguage = getReplyLanguage;
+
   window.ChatiI18n = Object.freeze({ lang, t: translate });
 
   function initialize() {
     document.documentElement.lang = lang;
     wrapDialogs();
     addLanguageSetting();
+    addReplyLanguageSetting();
     translateTree(document.body);
     if (lang === "es") watch();
     window.dispatchEvent(new CustomEvent("chati:languagechange", { detail: { lang } }));

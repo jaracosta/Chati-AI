@@ -20118,6 +20118,11 @@ async function requestCharacterReply(
             contentLevel:
               getContentLevel(),
 
+            replyLanguage:
+              typeof window.getReplyLanguage === "function"
+                ? window.getReplyLanguage()
+                : "auto",
+
             groupContinuation,
 
             earlierChat

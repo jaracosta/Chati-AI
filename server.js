@@ -3013,6 +3013,13 @@ app.post(
         `💬 Chat reply — level: ${contentLevel}, model: ${chatModel}`
       );
 
+      // Character language (Settings): "en" or "es" locks every reply to that
+      // language; anything else follows the language of the user's message.
+      const fixedLanguage =
+        ["en", "es"].includes(req.body.replyLanguage)
+          ? req.body.replyLanguage
+          : "";
+
 
       // A voice call (voice-call.js): the reply is spoken by the
       // character's voice, so it is speech only and short.
@@ -3160,7 +3167,7 @@ ${formatMemoryForPrompt(memory)}
 
 STYLE (${roleplayConfig.label})
 ${levelInstructions}
-- Sound like a real person in the scene, never like an assistant. Match the user's language.
+- Sound like a real person in the scene, never like an assistant. ${fixedLanguage === "es" ? "Write only in Spanish, even if the user writes in another language." : fixedLanguage === "en" ? "Write only in English, even if the user writes in another language." : "Match the user's language."}
 - Keep casual replies short; let important scenes be more vivid.
 - Keep continuity: places, objects, injuries, relationships, and outfits stay consistent.
 - Never decide that an attack hits the user's character or how the user reacts. That doesn't mean holding back: in a fight, the character's own attacks happen in full — the move, its force, what it destroys — only the result on the user's character is left to them.
@@ -3297,6 +3304,7 @@ ${groupContinuation
           replyLength:
             character.replyLength,
           language:
+            fixedLanguage ||
             guessLanguage(
               latestUserMessage?.text ||
               ""
@@ -3501,10 +3509,13 @@ ${groupContinuation
               )
             ),
           language:
+            fixedLanguage ||
             guessLanguage(
               latestUserMessage?.text ||
               ""
-            )
+            ),
+          fixedLanguage:
+            Boolean(fixedLanguage)
         });
 
       const lastUserIndex =
