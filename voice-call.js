@@ -601,6 +601,7 @@
           roleplayLevel: typeof normalizeRoleplayLevel === "function" && typeof roleplayLevel !== "undefined" ? normalizeRoleplayLevel(roleplayLevel) : undefined,
           matureContent: typeof isMatureContentEnabled === "function" ? isMatureContentEnabled() : false,
           contentLevel: typeof getContentLevel === "function" ? getContentLevel() : "filter",
+          replyLanguage: typeof window.getReplyLanguage === "function" ? window.getReplyLanguage() : "auto",
           voiceCall: true
         })
       });
