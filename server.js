@@ -636,6 +636,11 @@ function createRateLimiter({
         )
       );
 
+      // A rejected request otherwise leaves nothing in the logs.
+      console.warn(
+        `⚠️ Rate limit (${name}): request refused, retry in ${retryAfterSeconds}s`
+      );
+
 
       return res
         .status(429)
@@ -5855,6 +5860,10 @@ app.use(
         "entity.too.large"
     ) {
 
+      console.warn(
+        `⚠️ Request too large on ${req.path} (${error?.length || "?"} bytes, limit ${error?.limit || "?"})`
+      );
+
       return res
         .status(413)
         .json({
@@ -5873,6 +5882,10 @@ app.use(
       error?.status ===
         400
     ) {
+
+      console.warn(
+        `⚠️ Invalid JSON on ${req.path}`
+      );
 
       return res
         .status(400)
