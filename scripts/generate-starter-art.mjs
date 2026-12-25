@@ -1,5 +1,5 @@
 // Generates anime profile pictures and chat backgrounds for the Explore
-// starter characters into assets/starters/. Run by the "Starter art" GitHub
+// starter characters into public/assets/starters/. Run by the "Starter art" GitHub
 // Action (needs the FAL_KEY or OPENROUTER_API_KEY secret), or locally:
 //   npm i --no-save sharp && FAL_KEY=... node scripts/generate-starter-art.mjs [luna kai ...]
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -9,7 +9,7 @@ import sharp from "sharp";
 import { createImageGenerator } from "../image-provider.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const OUT = path.join(ROOT, "assets", "starters");
+const OUT = path.join(ROOT, "public", "assets", "starters");
 
 const STYLE =
   "High-quality modern anime illustration, clean line art, detailed shading, vibrant cinematic lighting, original character (not from any existing series). No text, no watermark, no logo.";

@@ -415,10 +415,11 @@ export function getSamplingSettings(env = {}) {
 }
 
 // ---------------------------------------------------------------------------
-// Reply length: one range for every character (the per-character
-// short/medium/long setting is gone; old values are ignored). Usually 2-3
-// short paragraphs; up to 2 more when the character has more to tell. The
-// token cap leaves room for the longest reply, so it never stops mid-word.
+// Reply length. The user picks short / medium / long in Settings (default
+// short: 1-3 sentences, about as long as their own message); a character can
+// override it with its own setting ("auto" = follow Settings). Each length
+// has a real token cap, so a reply can't run on even if the model ignores
+// the instructions (a cut reply is trimmed back to its last full sentence).
 // ---------------------------------------------------------------------------
 export const REPLY_LENGTHS = ["auto", "short", "medium", "long"];
 
@@ -426,26 +427,58 @@ export function normalizeReplyLength(value) {
   return REPLY_LENGTHS.includes(value) ? value : "auto";
 }
 
-// 5 short paragraphs (~200 words) fit in ~350 tokens even in Spanish; a
-// little more room, but not enough for a runaway loop to fill the screen.
-const REPLY_TOKEN_CAP = 520;
+const LENGTHS = {
+  short: {
+    tokens: 300,
+    range: "1-3 sentences in total, about as long as the user's message: a few words from them get a line or two back, a long message up to three sentences. At most one short **action** of a few words, only when it adds something",
+    big: "a big moment (a death, a confession, a betrayal, a fight) may take one or two sentences more, never a speech"
+  },
+  medium: {
+    tokens: 520,
+    range: "1-2 short paragraphs (about 40-90 words). A paragraph is a short **action** and what they say, or just a spoken line",
+    big: "a big moment may take a third short paragraph"
+  },
+  long: {
+    tokens: 800,
+    range: "2-4 short paragraphs (about 80-180 words) when there is something to tell, fewer when there isn't. A paragraph is a short **action** and what they say, or just a spoken line",
+    big: "a big moment may take a fifth paragraph, never a wall of text"
+  }
+};
 
-export function capTokensForLength(maxTokens) {
-  return Math.min(maxTokens, REPLY_TOKEN_CAP);
+// The length in force: the character's own choice, else the user's
+// Settings choice, else short.
+export function resolveReplyLength(characterLength, settingLength) {
+  const own = normalizeReplyLength(characterLength);
+  if (own !== "auto") return own;
+  const setting = normalizeReplyLength(settingLength);
+  return setting !== "auto" ? setting : "short";
 }
 
-export const REPLY_RANGE =
-  "usually 2-3 short paragraphs (about 50-110 words); up to 2 more (5 at most, about 200 words) only when there is really more to tell — always ending on a finished sentence";
+export function replyLengthRule(length = "short") {
+  const entry = LENGTHS[length] || LENGTHS.short;
+  return `${entry.range}; ${entry.big}. Always end on a finished sentence`;
+}
 
-export function buildLengthRules({ characterName }) {
+export function replyTokenLimit(length = "short") {
+  return (LENGTHS[length] || LENGTHS.short).tokens;
+}
+
+export function capTokensForLength(maxTokens, length = "short") {
+  return Math.min(maxTokens, replyTokenLimit(length));
+}
+
+// Kept for callers that don't know the length: the default (short).
+export const REPLY_RANGE = replyLengthRule("short");
+
+export function buildLengthRules({ characterName, length = "short" }) {
   const name = String(characterName || "the character").trim();
   return `
 REPLY LENGTH (VERY IMPORTANT — overrides any other length guidance)
-- ${name}'s replies are ${REPLY_RANGE}.
-- A paragraph is short: an action or expression, what ${name} says, or both. Two or three of them make a normal reply.
-- When ${name} has more to give — a big emotional moment, a story, a fight — they may use up to two more paragraphs. Never more than five, and never a wall of text.
-- Never deliver monologues or speeches. Real people say one thing, then let the other person answer.
-- Say each idea once. Do not restate the same threat, boast, feeling or description twice in one reply, and do not repeat what ${name} already said in earlier replies.
+- ${name}'s replies are ${replyLengthRule(length)}.
+- Match the user: a quick line gets a quick line back. Never deliver monologues, speeches or long descriptions of the scene. Real people say one thing, then let the other person answer.
+- Actions are brief and go between double asterisks, like **crosses her arms**.
+- Say each idea once. Don't restate the same threat, boast, feeling or description, and don't repeat what ${name} already said in earlier replies.
+- Don't end every reply with a question. Most replies end on a statement, a reaction or an action.
 - Finish cleanly: end on a complete sentence, never mid-thought. No summaries, no extra closing lines.
   `.trim();
 }
@@ -464,9 +497,9 @@ export function guessLanguage(text) {
   return es > en ? "es" : "en";
 }
 
-export function buildCharacterLock({ characterName, card = null, replyLength = "auto", language = "en", examples = [], profile = "" }) {
+export function buildCharacterLock({ characterName, card = null, replyLength = "short", language = "en", examples = [], profile = "" }) {
   const name = String(characterName || "the character").trim();
-  const budget = REPLY_RANGE;
+  const budget = replyLengthRule(REPLY_LENGTHS.includes(replyLength) && replyLength !== "auto" ? replyLength : "short");
   const samples = card?.samples?.[language === "es" ? "es" : "en"] || [];
   // Lines the creator wrote in the editor (only the character's own words).
   const creatorLines = (Array.isArray(examples) ? examples : [])
@@ -494,7 +527,7 @@ ${canon}
 - ${name} only knows what ${name} would know in their world; they treat the user according to how well they know them so far.
 - STAY IN THIS STORY: the scenario and everything this chat has established (places, relationships, injuries, promises, secrets) are true now. Pick up exactly where the last message left off. Never contradict it, reset it, skip ahead, or drift back to canon plot that is not part of this story.
 - LENGTH: ${budget}. Stop as soon as ${name} has said or done their one thing.
-- DIALOGUE FIRST: most of the reply is ${name}'s own spoken words. At most two short **action** beats (one line each), each in its own short paragraph. No paragraphs of scenery. No quotation marks around speech.
+- DIALOGUE FIRST: most of the reply is ${name}'s own spoken words. Actions are brief, between double asterisks (**looks away**), at most two. No descriptions of scenery. No quotation marks around speech.
 - Do not copy the length, style or phrases of your earlier replies in this chat. If they drifted (too long, too poetic, too polite, too generic), snap back to ${name}'s real voice now.
 - If a line would sound like any generic anime/movie character instead of ${name}, rewrite it as ${name} would actually say it.
   `.trim();

@@ -47,7 +47,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B starter-art
-          git add assets/starters
+          git add public/assets/starters
           git commit -m "Starter art: anime profiles and backgrounds"
           git push -f origin starter-art
 

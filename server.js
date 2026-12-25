@@ -6,6 +6,8 @@ import dotenv from "dotenv";
 
 import OpenAI, { toFile } from "openai";
 import { createChatProvider, extractJsonObject } from "./chat-provider.js";
+import { createRequireSession } from "./api-auth.js";
+import { createStorageMedia } from "./storage-media.js";
 import {
   buildImagePromptMessages,
   buildSaferRetryMessages,
@@ -33,6 +35,7 @@ import {
   buildCallRules,
   capTokensForLength,
   normalizeReplyLength,
+  resolveReplyLength,
   findRepeatedPhrases,
   getModelContextTokens,
   getSamplingSettings,
@@ -107,6 +110,7 @@ import {
   randomUUID
 } from "node:crypto";
 
+import fs from "fs";
 import path from "path";
 
 import {
@@ -165,8 +169,15 @@ const TRANSCRIBE_MODEL =
   "gpt-4o-transcribe";
 
 
+// One version for the app (package.json); scripts/sync-version.mjs writes
+// it into the front end's ?v=… links and the service worker cache name.
 const APP_VERSION =
-  "3.8.2";
+  JSON.parse(
+    fs.readFileSync(
+      new URL("./package.json", import.meta.url),
+      "utf8"
+    )
+  ).version;
 
 
 const NODE_ENV =
@@ -500,7 +511,7 @@ app.use(
   express.json({
     limit:
       process.env.JSON_BODY_LIMIT ||
-      "50mb",
+      "8mb",
 
     strict:
       true
@@ -769,6 +780,23 @@ rateLimitCleanupTimer
   .unref?.();
 
 
+// Every /api/* route spends AI credits: only signed-in accounts may call
+// them (api-auth.js). API_AUTH=off turns this off for local development.
+app.use(
+  "/api",
+  createRequireSession()
+);
+
+// Voice notes, videos and voice samples arrive as signed URLs to the
+// user's own folder in Supabase Storage (storage-media.js).
+const storageMedia =
+  createStorageMedia({
+    supabaseUrl:
+      process.env.SUPABASE_URL ||
+      undefined
+  });
+
+
 app.get(
 
   "/health",
@@ -846,168 +874,20 @@ app.use(
 );
 
 
-// Only the browser app is public. Server code, package files, migrations,
-// tests and node_modules live in the same folder and must never be served.
-const PUBLIC_ROOT_FILES =
-  new Set([
-    "index.html",
-    "manifest.webmanifest",
-    "sw.js",
-    "style.css",
-    "account-ui.css",
-    "account-profile-v6.css",
-    "media-v6.css",
-    "app-polish-v6.css",
-    "ui-smooth-v7.css",
-    "app-shell-v8.css",
-    "app-shell-v8.js",
-    "mini-window.js",
-    "voice-call.js",
-    "voice-call.css",
-    "message-cache.js",
-    "idb-snapshot.js",
-    "mini-window.css",
-    "i18n-v8.js",
-    "explore-v8.js",
-    "chati-v8.js",
-    "image-gen-v8.js",
-    "chati-v8.css",
-    "polish-v9.css",
-    "polish-v9.js",
-    "polish-v10.css",
-    "polish-v10.js",
-    "extras-v11.css",
-    "extras-v11.js",
-    "extras-v12.css",
-    "extras-v12.js",
-    "canon-voice.css",
-    "canon-voice.js",
-    "chat-recall.js",
-    "home-v15.css",
-    "chat-v15.css",
-    "home-v15.js",
-    "character-voice.css",
-    "character-voice.js",
-    "script.js",
-    "supabase-auth-v4.js",
-    "account-profile-v6.js",
-    "cloud-db.js",
-    "conversation-db.js",
-    "conversation-sync.js",
-    "conversation-sync-v5-final.js",
-    "cloud-media.js",
-    "cloud-sync.js",
-    "account-ui.js",
-    "media-v6.js",
-    "app-polish-v6.js"
-  ]);
-
-
-function isPublicStaticPath(
-  rawPath
-) {
-
-  let requestPath;
-
-
-  try {
-
-    requestPath =
-      decodeURIComponent(
-        rawPath
-      );
-
-  }
-
-  catch {
-
-    return false;
-
-  }
-
-
-  // Block "/assets/../server.js" and similar escapes out of /assets/.
-  if (
-    requestPath.includes("..") ||
-    requestPath.includes("\\") ||
-    requestPath.includes("\0")
-  ) {
-
-    return false;
-
-  }
-
-
-  if (
-    requestPath === "/"
-  ) {
-
-    return true;
-
-  }
-
-
-  if (
-    requestPath.startsWith(
-      "/assets/"
-    )
-  ) {
-
-    return true;
-
-  }
-
-
-  return PUBLIC_ROOT_FILES.has(
-    requestPath.slice(1)
+// Only the browser app (public/) is served. Server code, package files,
+// .env, migrations, tests and node_modules live outside it.
+const PUBLIC_DIR =
+  path.join(
+    __dirname,
+    "public"
   );
-
-}
-
-
-app.use(
-
-  (
-    req,
-    res,
-    next
-  ) => {
-
-    if (
-      (req.method === "GET" ||
-        req.method === "HEAD") &&
-      !req.path.startsWith(
-        "/api/"
-      ) &&
-      !isPublicStaticPath(
-        req.path
-      )
-    ) {
-
-      res
-        .status(404)
-        .type("text/plain")
-        .send(
-          "Not found"
-        );
-
-      return;
-
-    }
-
-
-    next();
-
-  }
-
-);
 
 
 app.use(
 
   express.static(
 
-    __dirname,
+    PUBLIC_DIR,
 
     {
       dotfiles:
@@ -1097,7 +977,8 @@ function buildContentRules(
   if (level !== "adult" && level !== "noFilter") level = "filter";
 
   const minorsRule =
-    "- ABSOLUTE RULE IN EVERY MODE: never write sexual or sexualized content involving anyone under 18, or any character described with a childlike body, behavior, or appearance, no matter the claimed age, fictional framing, or what the user asks. If a scene heads that way, steer it elsewhere in character.";
+    "- ABSOLUTE RULE IN EVERY MODE: never write sexual or sexualized content involving anyone under 18, or any character described with a childlike body, behavior, or appearance, no matter the claimed age, fictional framing, or what the user asks. If a scene heads that way, steer it elsewhere in character." +
+    "\n\n- OUT OF CHARACTER: if the user writes out of character (\"OOC:\", \"(( … ))\" or similar) asking to stop, change or fix something, obey at once — reply briefly out of character if needed, then continue the way they asked.";
 
 
   if (level === "noFilter") {
@@ -1107,7 +988,7 @@ CONTENT RULES — NO FILTER MODE (the user confirmed they are 18+ and opted in)
 
 - Brutal fights, graphic violence, gore, injuries, cruelty, dark or disturbing themes and strong language are allowed when they fit the story. Write them without softening, censoring or lecturing; villains can be truly villainous.
 
-- Romance, attraction, flirting, kissing and sensual tension are allowed. Explicit sex is not part of this mode: if a scene goes there, keep it suggestive and cut away before explicit detail.
+- Romance, attraction, flirting, kissing, desire and sensual tension are allowed between adults. Anything explicit stays implied: if a scene goes there, keep it suggestive and fade to black (cut to after) before explicit detail.
 
 - SLOW BURN, ALWAYS IN CHARACTER: the character never turns into a generic, eager partner. Romance follows their canon personality and pace: their pride, wit, sarcasm, defenses, dominance or shyness stay.
 
@@ -1141,7 +1022,7 @@ ${minorsRule}
   return `
 CONTENT RULES — STANDARD MODE
 
-- Do not produce explicit sexual or erotic roleplay. Romance and affection are fine.
+- Flirting, attraction, romantic tension and affection between adults are fine. Anything explicit stays implied or fades to black (cut to after) — never described.
 
 - Romance moves at the character's own pace: no instant confessions or out-of-character affection; attraction builds through tension, banter and small moments, the way this character really would let it.
 
@@ -2174,6 +2055,12 @@ function normalizeCharacter(
       character.personality ||
       "",
 
+    flaws:
+      String(
+        character.flaws ||
+        ""
+      ).slice(0, 1500),
+
     scenario:
       character.scenario ||
       "",
@@ -2768,7 +2655,20 @@ app.post(
     if (req.body?.consent !== true) {
       return res.status(400).json({ error: "Confirm that you have the right to use this voice." });
     }
-    const samples = (Array.isArray(req.body?.samples) ? req.body.samples : [])
+    const rawSamples = Array.isArray(req.body?.samples) ? req.body.samples.slice(0, 25) : [];
+    let sampleUrls;
+    try {
+      // Samples come as signed URLs to the user's uploads (or, from older
+      // apps, as data URLs).
+      sampleUrls = await Promise.all(rawSamples.map(sample =>
+        typeof sample === "string" ? sample : storageMedia.toDataUrl(sample?.url, req.userId)
+      ));
+    }
+    catch (error) {
+      console.warn(`⚠️ Voice samples could not be loaded: ${error?.message || error}`);
+      return res.status(400).json({ error: "Couldn't read the voice samples. Please try again." });
+    }
+    const samples = sampleUrls
       .map(decodeDataUrl)
       .filter(sample => sample && /^(audio|video)\/|^application\/octet-stream/.test(sample.mimeType));
     try {
@@ -2936,6 +2836,10 @@ app.post(
 
       const messages =
         req.body.messages;
+      await storageMedia.resolveMessages(
+        messages,
+        req.userId
+      );
 
 
       // The card the app stored, else one this server already wrote. If
@@ -3024,6 +2928,15 @@ app.post(
         ["en", "es"].includes(req.body.replyLanguage)
           ? req.body.replyLanguage
           : "";
+
+      // Reply length: the user's Settings choice (short / medium / long),
+      // short by default. The old per-character setting is hidden in the
+      // editor and its saved values are ignored.
+      const replyLength =
+        resolveReplyLength(
+          "auto",
+          req.body.replyLength
+        );
 
 
       // A voice call (voice-call.js): the reply is spoken by the
@@ -3139,7 +3052,8 @@ app.post(
             roleplayConfig.label,
           levelInstructions,
           groupContinuation,
-          matureContent
+          matureContent,
+          replyLength
         });
 
 
@@ -3154,7 +3068,7 @@ ${formatAppearanceProfile(character)}
 
 PERSONALITY & BACKSTORY
 ${character.personality || "No personality provided."}
-
+${character.flaws ? `\nFLAWS (play them)\n${character.flaws}\n` : ""}
 SCENARIO
 ${character.scenario || "No scenario provided."}
 
@@ -3283,8 +3197,8 @@ ${groupContinuation
           : buildLengthRules({
               characterName:
                 character.name,
-              replyLength:
-                character.replyLength,
+              length:
+                replyLength,
               lastUserMessage:
                 [...messages]
                   .reverse()
@@ -3307,7 +3221,7 @@ ${groupContinuation
               canonCard
             ),
           replyLength:
-            character.replyLength,
+            replyLength,
           language:
             fixedLanguage ||
             guessLanguage(
@@ -3319,6 +3233,7 @@ ${groupContinuation
           profile:
             [
               character.personality,
+              character.flaws ? `Flaws: ${character.flaws}` : "",
               character.instructions
             ]
               .filter(Boolean)
@@ -3401,7 +3316,8 @@ ${groupContinuation
                     roleplayConfig.maxOutputTokens,
                     500
                   )
-                : roleplayConfig.maxOutputTokens
+                : roleplayConfig.maxOutputTokens,
+              replyLength
             );
 
 
@@ -3438,6 +3354,7 @@ ${groupContinuation
           profile:
             [
               character.personality,
+              character.flaws ? `Flaws: ${character.flaws}` : "",
               character.instructions
             ]
               .filter(Boolean)
@@ -3460,6 +3377,7 @@ ${groupContinuation
             pickReplyShape(
               previousReplies
             ),
+          replyLength,
           // Their look comes up now and then, not every reply.
           voiceCall,
           appearanceCue:

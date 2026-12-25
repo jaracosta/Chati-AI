@@ -8,6 +8,9 @@ const MAX_ATTACHMENT_DIMENSION = 1280;
 const MAX_AUDIO_DURATION = 60;
 const MAX_VIDEO_DURATION = 30;
 const VIDEO_FRAME_COUNT = 6;
+// Media sent inside the request when the upload to Storage fails
+// (the server accepts requests up to 8 MB).
+const MAX_INLINE_MEDIA_BYTES = 4 * 1024 * 1024;
 const MESSAGE_GROUP_WINDOW_MS = 5 * 60 * 1000;
 const MEDIA_DB_NAME = "chatiMediaDB";
 const MEDIA_DB_VERSION = 2;
@@ -92,6 +95,7 @@ const characterImage = $("characterImage");
 const characterPronouns = $("characterPronouns");
 const characterBio = $("characterBio");
 const characterPersonality = $("characterPersonality");
+const characterFlaws = $("characterFlaws");
 const characterScenario = $("characterScenario");
 const characterInstructions = $("characterInstructions");
 const characterReplyLength = $("characterReplyLength");
@@ -5076,6 +5080,12 @@ function normalizeCharacter(
         ? character.personality
         : "",
 
+    flaws:
+      typeof character?.flaws ===
+      "string"
+        ? character.flaws
+        : "",
+
     scenario:
       typeof character?.scenario ===
       "string"
@@ -6923,6 +6933,12 @@ function fillCharacterForm(
 
   characterPersonality.value =
     normalized.personality;
+
+
+  if (characterFlaws) {
+    characterFlaws.value =
+      normalized.flaws;
+  }
 
 
   characterScenario.value =
@@ -11478,10 +11494,52 @@ async function hydrateAttachmentForApi(
   }
 
 
-  const mediaDataUrl =
-    await blobToDataUrl(
-      blob
+  // The recording itself goes to Supabase Storage (media-upload.js); the
+  // server gets a short-lived link. If the upload fails, a small file can
+  // still travel inside the request.
+  let mediaUrl =
+    "";
+
+  let mediaDataUrl =
+    "";
+
+  try {
+
+    mediaUrl =
+      (await window.ChatiUploads.upload(
+        blob
+      )).url;
+
+  }
+
+  catch (error) {
+
+    console.warn(
+      "Media upload failed; sending it inline if it is small:",
+      error
     );
+
+    if (
+      blob.size <=
+      MAX_INLINE_MEDIA_BYTES
+    ) {
+
+      mediaDataUrl =
+        await blobToDataUrl(
+          blob
+        );
+
+    }
+
+  }
+
+
+  const media =
+    mediaUrl
+      ? { mediaUrl }
+      : mediaDataUrl
+        ? { mediaDataUrl }
+        : { mediaUnavailable: true };
 
 
   if (
@@ -11491,7 +11549,7 @@ async function hydrateAttachmentForApi(
 
     return {
       ...normalized,
-      mediaDataUrl
+      ...media
     };
 
   }
@@ -11524,7 +11582,7 @@ async function hydrateAttachmentForApi(
 
   return {
     ...normalized,
-    mediaDataUrl,
+    ...media,
     frames
   };
 
@@ -12658,6 +12716,10 @@ characterForm.addEventListener(
         personality:
           characterPersonality
             .value
+            .trim(),
+
+        flaws:
+          (characterFlaws?.value || "")
             .trim(),
 
         scenario:
@@ -20122,6 +20184,10 @@ async function requestCharacterReply(
               typeof window.getReplyLanguage === "function"
                 ? window.getReplyLanguage()
                 : "auto",
+            replyLength:
+              typeof window.getReplyLength === "function"
+                ? window.getReplyLength()
+                : "short",
 
             groupContinuation,
 

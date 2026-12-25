@@ -271,6 +271,8 @@
     "Maintain visual continuity": "Mantener continuidad visual",
     "Keep clothing and visible details consistent until the story clearly changes them.": "Mantiene la ropa y los detalles visibles hasta que la historia los cambie.",
     "Personality & Backstory": "Personalidad e historia",
+    "Flaws": "Defectos",
+    "What makes them imperfect: jealous, proud, lies when cornered, quick to anger, can't say sorry...": "Lo que los hace imperfectos: celoso, orgulloso, miente cuando lo acorralan, explota fácil, no sabe pedir perdón...",
     "Who they are, how they think, and what shaped them.": "Quién es, cómo piensa y qué lo marcó.",
     "Describe personality, habits, backstory, motivations, mannerisms, fears, values, relationships...": "Describe la personalidad, hábitos, historia, motivaciones, gestos, miedos, valores, relaciones...",
     "Scenario": "Escenario",
@@ -531,7 +533,13 @@
     "Open Chati, your assistant": "Abrir a Chati, tu asistente",
     "Chati couldn't answer right now. Please try again.": "Chati no pudo responder ahora. Inténtalo de nuevo.",
     "Character language": "Idioma de los personajes",
-    "The language characters reply in.": "El idioma en que responden los personajes."
+    "Sign in to your Chati-AI account to chat with characters.": "Inicia sesión en tu cuenta de Chati-AI para hablar con los personajes.",
+    "The language characters reply in.": "El idioma en que responden los personajes.",
+    "Reply length": "Largo de las respuestas",
+    "How much characters write each time.": "Cuánto escriben los personajes cada vez.",
+    "Short (1–3 sentences)": "Corto (1–3 frases)",
+    "Medium (1–2 paragraphs)": "Medio (1–2 párrafos)",
+    "Long (2–4 paragraphs)": "Largo (2–4 párrafos)"
   };
 
   // Interface strings that include a name or number.
@@ -730,7 +738,46 @@
     });
   }
 
+  // Reply length (Short / Medium / Long): how much characters write each
+  // time. Short (1-3 sentences) by default.
+  const REPLY_LENGTH_KEY = "chatiReplyLengthV1";
+
+  function getReplyLength() {
+    try {
+      const value = localStorage.getItem(REPLY_LENGTH_KEY);
+      return value === "medium" || value === "long" ? value : "short";
+    } catch (_) {
+      return "short";
+    }
+  }
+
+  function addReplyLengthSetting() {
+    const anchor = document.querySelector(".v8-reply-language-row") || document.querySelector(".v8-language-row");
+    if (!anchor || document.getElementById("v8ReplyLengthSelect")) return;
+
+    const row = document.createElement("label");
+    row.className = "mature-content-row v8-language-row v8-reply-length-row";
+    row.innerHTML =
+      '<div class="mature-content-copy"><strong>' + translate("Reply length") + '</strong>' +
+        '<span>' + translate("How much characters write each time.") + '</span></div>' +
+      '<select id="v8ReplyLengthSelect" class="v8-language-select">' +
+        '<option value="short">' + translate("Short (1–3 sentences)") + '</option>' +
+        '<option value="medium">' + translate("Medium (1–2 paragraphs)") + '</option>' +
+        '<option value="long">' + translate("Long (2–4 paragraphs)") + '</option>' +
+      '</select>';
+    anchor.insertAdjacentElement("afterend", row);
+
+    const select = row.querySelector("select");
+    select.value = getReplyLength();
+    select.addEventListener("change", () => {
+      try {
+        localStorage.setItem(REPLY_LENGTH_KEY, select.value);
+      } catch (_) {}
+    });
+  }
+
   window.getReplyLanguage = getReplyLanguage;
+  window.getReplyLength = getReplyLength;
 
   window.ChatiI18n = Object.freeze({ lang, t: translate });
 
@@ -739,6 +786,7 @@
     wrapDialogs();
     addLanguageSetting();
     addReplyLanguageSetting();
+    addReplyLengthSetting();
     translateTree(document.body);
     if (lang === "es") watch();
     window.dispatchEvent(new CustomEvent("chati:languagechange", { detail: { lang } }));

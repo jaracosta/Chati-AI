@@ -20,11 +20,11 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Chati-AI">
 
-  <link rel="manifest" href="manifest.webmanifest?v=10.0.0">
-  <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg?v=10">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png?v=10">
-  <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon-180.png?v=10">
-  <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/chati-ai-192.png?v=10">
+  <link rel="manifest" href="manifest.webmanifest?v=16.9.0">
+  <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg?v=16.9.0">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png?v=16.9.0">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon-180.png?v=16.9.0">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/chati-ai-192.png?v=16.9.0">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -56,30 +56,30 @@
 
   <link
     rel="stylesheet"
-    href="style.css?v=14.7.0"
+    href="style.css?v=16.9.0"
   >
 
   <!-- V4.0.1 — Account UI -->
   <link
     rel="stylesheet"
-    href="account-ui.css?v=4.0.7.2"
+    href="account-ui.css?v=16.9.0"
   >
-  <link rel="stylesheet" href="account-profile-v6.css?v=15.6.0">
-  <link rel="stylesheet" href="media-v6.css?v=7.0.0">
-  <link rel="stylesheet" href="app-polish-v6.css?v=6.3.0">
-  <link rel="stylesheet" href="ui-smooth-v7.css?v=13.1.0">
-  <link rel="stylesheet" href="app-shell-v8.css?v=8.2.2">
-  <link rel="stylesheet" href="chati-v8.css?v=15.4.0">
-  <link rel="stylesheet" href="polish-v9.css?v=9.0.0">
-  <link rel="stylesheet" href="polish-v10.css?v=15.9.0">
-  <link rel="stylesheet" href="extras-v11.css?v=12.0.2">
-  <link rel="stylesheet" href="extras-v12.css?v=12.0.2">
-  <link rel="stylesheet" href="canon-voice.css?v=13.0.0">
-  <link rel="stylesheet" href="character-voice.css?v=14.6.0">
-  <link rel="stylesheet" href="home-v15.css?v=15.0.0">
-  <link rel="stylesheet" href="chat-v15.css?v=15.1.0">
-  <link rel="stylesheet" href="mini-window.css?v=15.5.2">
-  <link rel="stylesheet" href="voice-call.css?v=16.2.1">
+  <link rel="stylesheet" href="account-profile.css?v=16.9.0">
+  <link rel="stylesheet" href="media.css?v=16.9.0">
+  <link rel="stylesheet" href="app-polish.css?v=16.9.0">
+  <link rel="stylesheet" href="ui-smooth.css?v=16.9.0">
+  <link rel="stylesheet" href="app-shell.css?v=16.9.0">
+  <link rel="stylesheet" href="chati-robot.css?v=16.9.0">
+  <link rel="stylesheet" href="polish-chat.css?v=16.9.0">
+  <link rel="stylesheet" href="polish-app.css?v=16.9.0">
+  <link rel="stylesheet" href="character-extras.css?v=16.9.0">
+  <link rel="stylesheet" href="story-extras.css?v=16.9.0">
+  <link rel="stylesheet" href="canon-voice.css?v=16.9.0">
+  <link rel="stylesheet" href="character-voice.css?v=16.9.0">
+  <link rel="stylesheet" href="home.css?v=16.9.0">
+  <link rel="stylesheet" href="chat-screen.css?v=16.9.0">
+  <link rel="stylesheet" href="mini-window.css?v=16.9.0">
+  <link rel="stylesheet" href="voice-call.css?v=16.9.0">
 
   <!-- Returning visitors skip the cinematic splash entirely. -->
   <script>
@@ -167,7 +167,7 @@
         >
           <!-- The robot is in the HTML (not swapped in by script) so the old logo never flashes on load. -->
           <span class="sidebar-brand-mark sidebar-shape-logo v9-has-logo" aria-hidden="true">
-            <span class="v9-logo" aria-hidden="true"><svg viewBox="0 0 64 64"><defs><linearGradient id="v9LogoGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#6366f1"/></linearGradient></defs><line x1="32" y1="6" x2="32" y2="14" stroke="#a78bfa" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="6" r="3.2" fill="#fbbf24"/><rect x="10" y="14" width="44" height="36" rx="13" fill="url(#v9LogoGrad)"/><rect x="16" y="21" width="32" height="20" rx="9" fill="#141428"/><circle cx="25" cy="31" r="3.6" fill="#67e8f9"/><circle cx="39" cy="31" r="3.6" fill="#67e8f9"/><path d="M27 37.5q5 3 10 0" stroke="#67e8f9" stroke-width="2.2" fill="none" stroke-linecap="round"/><rect x="5" y="27" width="5" height="10" rx="2.5" fill="url(#v9LogoGrad)"/><rect x="54" y="27" width="5" height="10" rx="2.5" fill="url(#v9LogoGrad)"/></svg></span>
+            <span class="v9-logo" aria-hidden="true"><img src="assets/logo.svg?v=16.9.0" alt="" width="40" height="40"></span>
           </span>
           <span class="sidebar-brand-name">CHATI-AI</span>
         </button>
@@ -833,6 +833,17 @@
               class="creator-large-textarea"
               placeholder="Describe personality, habits, backstory, motivations, mannerisms, fears, values, relationships..."
               required
+            ></textarea>
+
+            <!-- Flaws: what makes the character imperfect; the server puts it
+                 in the prompt next to the personality (persona-prompt.js). -->
+            <label class="creator-flaws-label" for="characterFlaws">Flaws</label>
+            <textarea
+              id="characterFlaws"
+              class="creator-flaws-textarea"
+              rows="3"
+              maxlength="1500"
+              placeholder="What makes them imperfect: jealous, proud, lies when cornered, quick to anger, can't say sorry..."
             ></textarea>
 
           </section>
@@ -3359,7 +3370,7 @@
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=14.4.0", {
+          .register("./sw.js?v=16.9.0", {
             scope: "./",
             updateViaCache: "none"
           })
@@ -3370,8 +3381,8 @@
     }
   </script>
 
-  <script src="chat-recall.js?v=14.7.0"></script>
-  <script src="script.js?v=15.12.0"></script>
+  <script src="chat-recall.js?v=16.9.0"></script>
+  <script src="script.js?v=16.9.0"></script>
 
   <!-- =========================
        V4.0.1 — SUPABASE AUTH
@@ -3401,14 +3412,16 @@
       }
     })();
   </script>
-  <script src="supabase-auth-v4.js?v=4.0.7.3"></script>
-  <script src="account-profile-v6.js?v=6.2.4"></script>
+  <script src="supabase-auth.js?v=16.9.0"></script>
+  <script src="api-session.js?v=16.9.0"></script>
+  <script src="media-upload.js?v=16.9.0"></script>
+  <script src="account-profile.js?v=16.9.0"></script>
 
   <!-- =========================
        V4.0.2 — CLOUD DATABASE
   ========================== -->
-  <script src="idb-snapshot.js?v=1.0.0"></script>
-  <script src="cloud-db.js?v=4.1.0"></script>
+  <script src="idb-snapshot.js?v=16.9.0"></script>
+  <script src="cloud-db.js?v=16.9.0"></script>
 
   <!-- =========================
        V4.0.3 — FIRST CLOUD SYNC
@@ -3416,35 +3429,35 @@
   <!-- =========================
        V5.0.1 — CLOUD CONVERSATIONS
   ========================== -->
-  <script src="message-cache.js?v=15.11.0"></script>
-  <script src="conversation-db.js?v=15.11.0"></script>
-  <script src="conversation-sync.js?v=5.1.0"></script>
-  <script src="conversation-sync-v5-final.js?v=15.7.1"></script>
+  <script src="message-cache.js?v=16.9.0"></script>
+  <script src="conversation-db.js?v=16.9.0"></script>
+  <script src="conversation-sync.js?v=16.9.0"></script>
+  <script src="sync-coordinator.js?v=16.9.0"></script>
 
   <!-- =========================
        V4.0.6 — CLOUD MEDIA
   ========================== -->
-  <script src="cloud-media.js?v=6.0.2"></script>
+  <script src="cloud-media.js?v=16.9.0"></script>
 
-  <script src="cloud-sync.js?v=15.7.0"></script>
+  <script src="cloud-sync.js?v=16.9.0"></script>
 
-  <script src="account-ui.js?v=15.6.1"></script>
-  <script src="media-v6.js?v=7.0.0"></script>
-  <script src="app-polish-v6.js?v=6.3.0"></script>
-  <script src="app-shell-v8.js?v=8.1.0"></script>
-  <script src="i18n-v8.js?v=15.9.0"></script>
-  <script src="explore-v8.js?v=12.0.2"></script>
-  <script src="chati-v8.js?v=15.8.0"></script>
-  <script src="image-gen-v8.js?v=9.0.1"></script>
-  <script src="polish-v9.js?v=9.0.0"></script>
-  <script src="polish-v10.js?v=12.0.2"></script>
-  <script src="extras-v11.js?v=14.3.0"></script>
-  <script src="extras-v12.js?v=13.0.0"></script>
-  <script src="canon-voice.js?v=15.4.0"></script>
-  <script src="character-voice.js?v=16.1.0"></script>
-  <script src="home-v15.js?v=15.0.0"></script>
-  <script src="mini-window.js?v=15.5.2"></script>
-  <script src="voice-call.js?v=16.4.0"></script>
+  <script src="account-ui.js?v=16.9.0"></script>
+  <script src="media.js?v=16.9.0"></script>
+  <script src="app-polish.js?v=16.9.0"></script>
+  <script src="app-shell.js?v=16.9.0"></script>
+  <script src="i18n.js?v=16.9.0"></script>
+  <script src="explore.js?v=16.9.0"></script>
+  <script src="chati-robot.js?v=16.9.0"></script>
+  <script src="image-gen.js?v=16.9.0"></script>
+  <script src="polish-chat.js?v=16.9.0"></script>
+  <script src="polish-app.js?v=16.9.0"></script>
+  <script src="character-extras.js?v=16.9.0"></script>
+  <script src="story-extras.js?v=16.9.0"></script>
+  <script src="canon-voice.js?v=16.9.0"></script>
+  <script src="character-voice.js?v=16.9.0"></script>
+  <script src="home.js?v=16.9.0"></script>
+  <script src="mini-window.js?v=16.9.0"></script>
+  <script src="voice-call.js?v=16.9.0"></script>
 
 </body>
 </html>

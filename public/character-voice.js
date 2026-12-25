@@ -567,7 +567,13 @@
           body: JSON.stringify({
             name: sheet.querySelector(".v14-clone-name").value.trim() || defaultName,
             consent: consent.checked === true,
-            samples: await Promise.all(samples.map(sample => toDataUrl(sample.blob)))
+            // Each sample goes to Supabase Storage first (media-upload.js);
+            // the server gets links. Older path: inline data URLs.
+            samples: await Promise.all(samples.map(sample =>
+              window.ChatiUploads.upload(sample.blob)
+                .then(({ url }) => ({ url }))
+                .catch(() => toDataUrl(sample.blob))
+            ))
           })
         });
         const data = await response.json();

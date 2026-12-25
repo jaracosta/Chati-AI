@@ -9328,3 +9328,16 @@ html.splash-skip body.splash-active .app {
 .example-grid.single {
   grid-template-columns: 1fr;
 }
+
+/* Flaws field, right under Personality & Backstory in the creator. */
+.creator-flaws-label {
+  display: block;
+  margin: 14px 0 6px;
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.creator-flaws-textarea {
+  width: 100%;
+  min-height: 80px;
+}

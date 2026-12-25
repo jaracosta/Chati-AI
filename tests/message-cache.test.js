@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import '../message-cache.js';
+import '../public/message-cache.js';
 
 const { createMessageCache } = globalThis.ChatiMessageCache;
 

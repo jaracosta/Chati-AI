@@ -110,25 +110,33 @@ test('recent openings are listed once each', () => {
   assert.deepEqual(recentOpenings(['Hola, ¿qué tal estás hoy?', 'Hola, ¿qué tal estás hoy?']), ['hola qué tal estás hoy']);
 });
 
-test('reply length: one range for every character, never cut mid-sentence', async () => {
-  const { buildLengthRules, capTokensForLength, normalizeReplyLength } = await import('../roleplay-guard.js');
+test('reply length: short by default, medium and long on request, with a real token cap', async () => {
+  const { buildLengthRules, capTokensForLength, normalizeReplyLength, resolveReplyLength, replyTokenLimit } = await import('../roleplay-guard.js');
 
-  // Old saved values are still read without breaking anything.
   assert.equal(normalizeReplyLength('short'), 'short');
   assert.equal(normalizeReplyLength('huge'), 'auto');
 
-  // The same room for everyone: enough for 5 short paragraphs.
-  assert.equal(capTokensForLength(1150), 520);
-  assert.equal(capTokensForLength(1600), 520);
-  assert.equal(capTokensForLength(500), 500);
+  // The character's own choice wins; "auto" follows Settings; default short.
+  assert.equal(resolveReplyLength('auto', undefined), 'short');
+  assert.equal(resolveReplyLength('auto', 'long'), 'long');
+  assert.equal(resolveReplyLength('medium', 'long'), 'medium');
+  assert.equal(resolveReplyLength(undefined, 'bogus'), 'short');
 
-  const rules = buildLengthRules({ characterName: 'Sukuna', replyLength: 'short', lastUserMessage: 'hola' });
-  assert.match(rules, /usually 2-3 short paragraphs/);
-  assert.match(rules, /up to two more paragraphs. Never more than five/);
+  // A real cap per length, never above the level's own limit.
+  assert.equal(capTokensForLength(1150), 300);
+  assert.equal(capTokensForLength(1150, 'medium'), 520);
+  assert.equal(capTokensForLength(1600, 'long'), 800);
+  assert.equal(capTokensForLength(260, 'long'), 260);
+  assert.ok(replyTokenLimit('short') < replyTokenLimit('medium') && replyTokenLimit('medium') < replyTokenLimit('long'));
+
+  const rules = buildLengthRules({ characterName: 'Sukuna' });
+  assert.match(rules, /1-3 sentences in total, about as long as the user's message/);
   assert.match(rules, /end on a complete sentence/);
   assert.match(rules, /Never deliver monologues/);
   assert.match(rules, /Say each idea once/);
-  assert.doesNotMatch(rules, /SHORT|LONG/);
+  assert.match(rules, /Don't end every reply with a question/);
+  assert.match(buildLengthRules({ characterName: 'Sukuna', length: 'long' }), /2-4 short paragraphs/);
+  assert.match(buildLengthRules({ characterName: 'Sukuna', length: 'medium' }), /1-2 short paragraphs/);
 });
 
 test('core rules fix the "You" perspective and ask for the canon voice', async () => {
@@ -183,11 +191,12 @@ test('the character lock restates the canon voice, a budget and anti-drift', () 
   assert.match(lock, /would NEVER: Never humble/);
   assert.match(lock, /¿Me extrañaste\?/);
   assert.doesNotMatch(lock, /Miss me\?/);
-  assert.match(lock, /usually 2-3 short paragraphs/);
+  assert.match(lock, /LENGTH: 1-3 sentences in total/);
   assert.match(lock, /Do not copy the length, style or phrases of your earlier replies/);
   const original = buildCharacterLock({ characterName: 'Luna', card: null, replyLength: 'auto' });
   assert.match(original, /Talk exactly the way Luna talks/);
-  assert.match(original, /5 at most, about 200 words/);
+  assert.match(original, /LENGTH: 1-3 sentences in total/);
+  assert.match(buildCharacterLock({ characterName: 'Luna', replyLength: 'long' }), /LENGTH: 2-4 short paragraphs/);
 });
 
 test('guesses the reply language from the user message', () => {
