@@ -6,6 +6,7 @@ import dotenv from "dotenv";
 
 import OpenAI, { toFile } from "openai";
 import { createChatProvider, extractJsonObject } from "./chat-provider.js";
+import { createRequireSession } from "./api-auth.js";
 import {
   buildImagePromptMessages,
   buildSaferRetryMessages,
@@ -769,6 +770,14 @@ rateLimitCleanupTimer
   .unref?.();
 
 
+// Every /api/* route spends AI credits: only signed-in accounts may call
+// them (api-auth.js). API_AUTH=off turns this off for local development.
+app.use(
+  "/api",
+  createRequireSession()
+);
+
+
 app.get(
 
   "/health",
@@ -890,6 +899,7 @@ const PUBLIC_ROOT_FILES =
     "character-voice.js",
     "script.js",
     "supabase-auth.js",
+    "api-session.js",
     "account-profile.js",
     "cloud-db.js",
     "conversation-db.js",

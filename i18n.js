@@ -531,6 +531,7 @@
     "Open Chati, your assistant": "Abrir a Chati, tu asistente",
     "Chati couldn't answer right now. Please try again.": "Chati no pudo responder ahora. Inténtalo de nuevo.",
     "Character language": "Idioma de los personajes",
+    "Sign in to your Chati-AI account to chat with characters.": "Inicia sesión en tu cuenta de Chati-AI para hablar con los personajes.",
     "The language characters reply in.": "El idioma en que responden los personajes."
   };
 
