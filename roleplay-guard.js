@@ -416,7 +416,7 @@ export function getSamplingSettings(env = {}) {
 
 // ---------------------------------------------------------------------------
 // Reply length. The user picks short / medium / long in Settings (default
-// short: 1-3 sentences, about as long as their own message); a character can
+// medium: 1-2 short paragraphs, little talk and clear actions); a character can
 // override it with its own setting ("auto" = follow Settings). Each length
 // has a real token cap, so a reply can't run on even if the model ignores
 // the instructions (a cut reply is trimmed back to its last full sentence).
@@ -435,7 +435,7 @@ const LENGTHS = {
   },
   medium: {
     tokens: 520,
-    range: "1-2 short paragraphs (about 40-90 words). A paragraph is a short **action** and what they say, or just a spoken line",
+    range: "1-2 short paragraphs (about 50-110 words): a few spoken lines and clear **actions** — what they do, their moves in a fight, gestures, how they react. More doing than talking, never a speech",
     big: "a big moment may take a third short paragraph"
   },
   long: {
@@ -451,31 +451,31 @@ export function resolveReplyLength(characterLength, settingLength) {
   const own = normalizeReplyLength(characterLength);
   if (own !== "auto") return own;
   const setting = normalizeReplyLength(settingLength);
-  return setting !== "auto" ? setting : "short";
+  return setting !== "auto" ? setting : "medium";
 }
 
-export function replyLengthRule(length = "short") {
+export function replyLengthRule(length = "medium") {
   const entry = LENGTHS[length] || LENGTHS.short;
   return `${entry.range}; ${entry.big}. Always end on a finished sentence`;
 }
 
-export function replyTokenLimit(length = "short") {
+export function replyTokenLimit(length = "medium") {
   return (LENGTHS[length] || LENGTHS.short).tokens;
 }
 
-export function capTokensForLength(maxTokens, length = "short") {
+export function capTokensForLength(maxTokens, length = "medium") {
   return Math.min(maxTokens, replyTokenLimit(length));
 }
 
-// Kept for callers that don't know the length: the default (short).
-export const REPLY_RANGE = replyLengthRule("short");
+// Kept for callers that don't know the length: the default (medium).
+export const REPLY_RANGE = replyLengthRule("medium");
 
-export function buildLengthRules({ characterName, length = "short" }) {
+export function buildLengthRules({ characterName, length = "medium" }) {
   const name = String(characterName || "the character").trim();
   return `
 REPLY LENGTH (VERY IMPORTANT — overrides any other length guidance)
 - ${name}'s replies are ${replyLengthRule(length)}.
-- Match the user: a quick line gets a quick line back. Never deliver monologues, speeches or long descriptions of the scene. Real people say one thing, then let the other person answer.
+- Talk little: a few lines of speech, and let **actions** carry the rest. Never deliver monologues, speeches or long descriptions of the scene. Real people say one thing, then let the other person answer.
 - Actions are brief and go between double asterisks, like **crosses her arms**.
 - Say each idea once. Don't restate the same threat, boast, feeling or description, and don't repeat what ${name} already said in earlier replies.
 - Don't end every reply with a question. Most replies end on a statement, a reaction or an action.
@@ -497,9 +497,9 @@ export function guessLanguage(text) {
   return es > en ? "es" : "en";
 }
 
-export function buildCharacterLock({ characterName, card = null, replyLength = "short", language = "en", examples = [], profile = "" }) {
+export function buildCharacterLock({ characterName, card = null, replyLength = "medium", language = "en", examples = [], profile = "" }) {
   const name = String(characterName || "the character").trim();
-  const budget = replyLengthRule(REPLY_LENGTHS.includes(replyLength) && replyLength !== "auto" ? replyLength : "short");
+  const budget = replyLengthRule(REPLY_LENGTHS.includes(replyLength) && replyLength !== "auto" ? replyLength : "medium");
   const samples = card?.samples?.[language === "es" ? "es" : "en"] || [];
   // Lines the creator wrote in the editor (only the character's own words).
   const creatorLines = (Array.isArray(examples) ? examples : [])
