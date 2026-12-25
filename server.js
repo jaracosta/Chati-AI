@@ -109,6 +109,7 @@ import {
   randomUUID
 } from "node:crypto";
 
+import fs from "fs";
 import path from "path";
 
 import {
@@ -167,8 +168,15 @@ const TRANSCRIBE_MODEL =
   "gpt-4o-transcribe";
 
 
+// One version for the app (package.json); scripts/sync-version.mjs writes
+// it into the front end's ?v=… links and the service worker cache name.
 const APP_VERSION =
-  "3.8.2";
+  JSON.parse(
+    fs.readFileSync(
+      new URL("./package.json", import.meta.url),
+      "utf8"
+    )
+  ).version;
 
 
 const NODE_ENV =

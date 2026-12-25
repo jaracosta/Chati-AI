@@ -1,12 +1,13 @@
 {
   "name": "chati-ai",
-  "version": "1.0.0",
+  "version": "16.9.0",
   "description": "",
   "main": "script.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "start": "node server.js",
-    "dev": "node --watch server.js"
+    "dev": "node --watch server.js",
+    "version": "node scripts/sync-version.mjs && git add public/index.html public/sw.js"
   },
   "repository": {
     "type": "git",
