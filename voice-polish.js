@@ -12,6 +12,8 @@
 //   (The full rules sit at the top of a long chat, far from the end.)
 // - polishReply(): removes sentences copied word for word from recent
 //   replies or repeated inside the reply, and stuttered word loops.
+import { replyLengthRule } from "./roleplay-guard.js";
+
 
 // Stock phrases that make every character sound like the same AI.
 export const CLICHE_PHRASES = [
@@ -166,12 +168,12 @@ export function replyShape(reply) {
   return /^\*/.test(text) ? "action-first" : "speech-first";
 }
 
-// Every shape stays inside the reply range (2-3 short paragraphs).
+// Shapes say how a reply is built, not how long it is (the length line does).
 const SHAPES = [
-  { id: "action-first", weight: 3, text: "Open with a short action, then what they say; 2-3 short paragraphs." },
-  { id: "speech-first", weight: 3, text: "Open by speaking, then an action or expression, then a bit more; 2-3 short paragraphs." },
-  { id: "speech", weight: 3, text: "Mostly speech in 2-3 short paragraphs, with quick expressions or body language woven in." },
-  { id: "two-beats", weight: 1, text: "React, then say more or ask something; 2-3 short paragraphs." }
+  { id: "action-first", weight: 3, text: "Open with a short action, then what they say." },
+  { id: "speech-first", weight: 3, text: "Open by speaking, then a quick action or expression." },
+  { id: "speech", weight: 3, text: "Just speech, maybe with a quick expression woven in." },
+  { id: "two-beats", weight: 1, text: "React, then say one more thing." }
 ];
 
 // Picks this turn's shape, avoiding the shape of the last two replies so
@@ -189,7 +191,7 @@ export function pickReplyShape(previousReplies = [], random = Math.random) {
   return pool[0].text;
 }
 
-export function buildVoiceAnchor({ characterName = "the character", card = null, profile = "", examples = [], overused = [], gestures = [], shape = "", userAsked = false, appearanceCue = "", story = null, remembered = [], moment = null, matureContent = false, voiceCall = false, language = "en", combat = false, fightBreather = false, fixedLanguage = false } = {}) {
+export function buildVoiceAnchor({ characterName = "the character", card = null, profile = "", examples = [], overused = [], gestures = [], shape = "", userAsked = false, appearanceCue = "", story = null, remembered = [], moment = null, matureContent = false, voiceCall = false, language = "en", combat = false, fightBreather = false, fixedLanguage = false, replyLength = "short" } = {}) {
   const name = String(characterName || "the character").trim();
   const lines = [];
   const voice = card?.voice || String(profile || "").replace(/\s+/g, " ").trim().slice(0, 300);
@@ -226,6 +228,7 @@ export function buildVoiceAnchor({ characterName = "the character", card = null,
   else if (big) lines.push(`BIG MOMENT — ${big}`);
   else if (shape && !voiceCall) lines.push(`This reply: ${shape}`);
   if (voiceCall) lines.push(`VOICE CALL: write only what ${name} says out loud — 1 to 3 natural spoken sentences, emotion in the voice (at most one tiny **cue** like **laughs** or **sighs**), no narration.`);
+  if (!voiceCall) lines.push(`Length: ${replyLengthRule(replyLength)}. Match the user's message; don't end with a question every time.`);
   lines.push(`Don't retell what the user just described. React to it as ${name}, with real feeling, and add something of their own — a choice, a line, a move — that takes the scene forward.`);
   // Intimate scenes are the exception: there the body belongs in the
   // reply (explicitly only with 18+ on; the content rules still apply).
@@ -349,7 +352,7 @@ export function dropWornBeats(text, beats = [], { minKeep = 0.4 } = {}) {
 // let it land instead of answering it like small talk.
 const MOMENTS = [
   { kind: "death", pattern: /\b(?:dies|died|dead|death|killed|passed away|is gone|lifeless|no heartbeat|muri[oó]|muere|muerto|muerta|muerte|mataron|falleci[oó]|sin vida)\b/i,
-    guidance: name => `Someone ${name} cares about may have just died. Let it hit with everything: disbelief, the breath leaving them, a voice that cracks or goes silent, tears or numb shock — then go to the people who are hurting. Grief, not battle talk. This moment deserves the longer end of the range (up to 5 short paragraphs).` },
+    guidance: name => `Someone ${name} cares about may have just died. Let it hit with everything: disbelief, the breath leaving them, a voice that cracks or goes silent, tears or numb shock — then go to the people who are hurting. Grief, not battle talk. This moment deserves the longer end of the reply length.` },
   { kind: "intimate", pattern: /\b(?:undress\w*|naked|nude|strips?|stripping|takes? off (?:her|his|their|my|your) (?:clothes|shirt|dress|top)|in bed|into bed|on the bed|caress\w*|desnud\w*|se quita la ropa|le quita la ropa|en la cama|acarici\w*|hacer el amor|make love|making love)\b/i,
     guidance: name => `An intimate moment. Let ${name} be fully present in it, in character and at their own pace (slow burn): what they feel, how their breath, voice and body react, what they do with their hands.` },
   { kind: "kiss", pattern: /\b(?:kiss(?:es|ed|ing)?|beso|besa|bes[oó]|besos)\b/i,
@@ -414,7 +417,7 @@ function combatGuidance(name, breather = false) {
     breather
       ? `The last replies were all attacks: this one is a pause — ${name} reads the opponent, feels what they've taken, or talks — unless the user just attacked and ${name} has to react.`
       : `Don't do the same thing every reply: after a run of attacks a pause fits, after a pause the fight picks up again.`,
-    `When ${name} attacks, one move, aimed at the opponent — whether it lands on the user's character and how they react is up to the user, so end with it flying at them or hitting around them, not with a question. If the user's message stops the fight (someone takes control, the power is halted, a truce, the opponent leaves), ${name} attacks nothing — the anger shows in words and attitude. 2-3 short paragraphs, up to 4 when a pause turns into a real exchange.`
+    `When ${name} attacks, one move, aimed at the opponent — whether it lands on the user's character and how they react is up to the user, so end with it flying at them or hitting around them, not with a question. If the user's message stops the fight (someone takes control, the power is halted, a truce, the opponent leaves), ${name} attacks nothing — the anger shows in words and attitude. Keep to the reply length; a pause that turns into a real exchange may run a little longer.`
   ].join(" ");
 }
 

@@ -35,6 +35,7 @@ import {
   buildCallRules,
   capTokensForLength,
   normalizeReplyLength,
+  resolveReplyLength,
   findRepeatedPhrases,
   getModelContextTokens,
   getSamplingSettings,
@@ -2921,6 +2922,15 @@ app.post(
           ? req.body.replyLanguage
           : "";
 
+      // Reply length: the user's Settings choice (short / medium / long),
+      // short by default. The old per-character setting is hidden in the
+      // editor and its saved values are ignored.
+      const replyLength =
+        resolveReplyLength(
+          "auto",
+          req.body.replyLength
+        );
+
 
       // A voice call (voice-call.js): the reply is spoken by the
       // character's voice, so it is speech only and short.
@@ -3035,7 +3045,8 @@ app.post(
             roleplayConfig.label,
           levelInstructions,
           groupContinuation,
-          matureContent
+          matureContent,
+          replyLength
         });
 
 
@@ -3179,8 +3190,8 @@ ${groupContinuation
           : buildLengthRules({
               characterName:
                 character.name,
-              replyLength:
-                character.replyLength,
+              length:
+                replyLength,
               lastUserMessage:
                 [...messages]
                   .reverse()
@@ -3203,7 +3214,7 @@ ${groupContinuation
               canonCard
             ),
           replyLength:
-            character.replyLength,
+            replyLength,
           language:
             fixedLanguage ||
             guessLanguage(
@@ -3297,7 +3308,8 @@ ${groupContinuation
                     roleplayConfig.maxOutputTokens,
                     500
                   )
-                : roleplayConfig.maxOutputTokens
+                : roleplayConfig.maxOutputTokens,
+              replyLength
             );
 
 
@@ -3356,6 +3368,7 @@ ${groupContinuation
             pickReplyShape(
               previousReplies
             ),
+          replyLength,
           // Their look comes up now and then, not every reply.
           voiceCall,
           appearanceCue:

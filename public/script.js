@@ -20167,6 +20167,10 @@ async function requestCharacterReply(
               typeof window.getReplyLanguage === "function"
                 ? window.getReplyLanguage()
                 : "auto",
+            replyLength:
+              typeof window.getReplyLength === "function"
+                ? window.getReplyLength()
+                : "short",
 
             groupContinuation,
 
