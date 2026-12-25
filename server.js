@@ -2932,11 +2932,32 @@ app.post(
       // Reply length: the user's Settings choice (short / medium / long),
       // short by default. The old per-character setting is hidden in the
       // editor and its saved values are ignored.
-      const replyLength =
-        resolveReplyLength(
-          "auto",
-          req.body.replyLength
+      // Adult mode: an intimate scene (in the user's last message or the
+      // character's last two replies, so it holds while the scene goes on)
+      // gets the long length, whatever Settings says, so it can be
+      // detailed instead of cut to 1-3 sentences.
+      const adultIntimateScene =
+        contentLevel === "adult" &&
+        [
+          [...(Array.isArray(messages) ? messages : [])]
+            .reverse()
+            .find(message => message?.sender === "user")
+            ?.text,
+          ...(Array.isArray(messages) ? messages : [])
+            .filter(message => message?.sender === "character")
+            .slice(-2)
+            .map(message => message?.text)
+        ].some(text =>
+          detectMoment(String(text || ""))?.kind === "intimate"
         );
+
+      const replyLength =
+        adultIntimateScene
+          ? "long"
+          : resolveReplyLength(
+              "auto",
+              req.body.replyLength
+            );
 
 
       // A voice call (voice-call.js): the reply is spoken by the
@@ -3394,7 +3415,10 @@ ${groupContinuation
           moment:
             detectMoment(
               latestUserMessage?.text || ""
-            ),
+            ) ||
+            (adultIntimateScene
+              ? detectMoment("in bed") // the intimate moment
+              : null),
           // A fight keeps going for a turn after the last fight words.
           combat:
             hasPowers(character) &&
