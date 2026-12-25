@@ -191,7 +191,7 @@ export function pickReplyShape(previousReplies = [], random = Math.random) {
   return pool[0].text;
 }
 
-export function buildVoiceAnchor({ characterName = "the character", card = null, profile = "", examples = [], overused = [], gestures = [], shape = "", userAsked = false, appearanceCue = "", story = null, remembered = [], moment = null, matureContent = false, voiceCall = false, language = "en", combat = false, fightBreather = false, fixedLanguage = false, replyLength = "short" } = {}) {
+export function buildVoiceAnchor({ characterName = "the character", card = null, profile = "", examples = [], overused = [], gestures = [], shape = "", userAsked = false, appearanceCue = "", story = null, remembered = [], moment = null, matureContent = false, voiceCall = false, language = "en", combat = false, fightBreather = false, fixedLanguage = false, replyLength = "medium" } = {}) {
   const name = String(characterName || "the character").trim();
   const lines = [];
   const voice = card?.voice || String(profile || "").replace(/\s+/g, " ").trim().slice(0, 300);
@@ -228,7 +228,7 @@ export function buildVoiceAnchor({ characterName = "the character", card = null,
   else if (big) lines.push(`BIG MOMENT — ${big}`);
   else if (shape && !voiceCall) lines.push(`This reply: ${shape}`);
   if (voiceCall) lines.push(`VOICE CALL: write only what ${name} says out loud — 1 to 3 natural spoken sentences, emotion in the voice (at most one tiny **cue** like **laughs** or **sighs**), no narration.`);
-  if (!voiceCall) lines.push(`Length: ${replyLengthRule(replyLength)}. Match the user's message; don't end with a question every time.`);
+  if (!voiceCall) lines.push(`Length: ${replyLengthRule(replyLength)}. Little talk, clear actions; don't end with a question every time.`);
   lines.push(`Keep ${name}'s mood from their last reply (angry, hurt, scared, happy…) unless something in the story just changed it.`);
   lines.push(`Don't retell what the user just described. React to it as ${name}, with real feeling, and add something of their own — a choice, a line, a move — that takes the scene forward.`);
   // Intimate scenes are the exception: there the body belongs in the

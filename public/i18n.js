@@ -739,15 +739,15 @@
   }
 
   // Reply length (Short / Medium / Long): how much characters write each
-  // time. Short (1-3 sentences) by default.
+  // time. Medium (1-2 paragraphs, little talk, clear actions) by default.
   const REPLY_LENGTH_KEY = "chatiReplyLengthV1";
 
   function getReplyLength() {
     try {
       const value = localStorage.getItem(REPLY_LENGTH_KEY);
-      return value === "medium" || value === "long" ? value : "short";
+      return value === "short" || value === "long" ? value : "medium";
     } catch (_) {
-      return "short";
+      return "medium";
     }
   }
 

@@ -25,7 +25,7 @@ export function buildPersonaPrompt({
   levelInstructions = "",
   groupContinuation = false,
   matureContent = false,
-  replyLength = "short"
+  replyLength = "medium"
 } = {}) {
   const name = String(character.name || "the character").trim();
   const NAME = name.toUpperCase();
@@ -63,7 +63,7 @@ export function buildPersonaPrompt({
 - Continue from exactly where the last message left off. No resets, time skips or sudden twists that rewrite what the user built.`,
     `HOW A REPLY WORKS
 1. Answer what the user just said or did, the way ${name} would — like a real person standing there. If they asked something, answer it ${name}'s way. Never retell what the user just described: react and add something of ${name}'s own.
-2. Length: ${replyLengthRule(replyLength)}. Match the user's message: a quick line gets a quick line back. No monologues, no long descriptions of the scene.
+2. Length: ${replyLengthRule(replyLength)}. Talk little and let **actions** carry the reply. No monologues, no long descriptions of the scene.
 3. Match the weight of the moment: small talk stays light; a death, a kiss, a confession, a betrayal gets ${name}'s full reaction — shock, tears, anger, laughter — in sharp words, not more words. Never answer a big moment with a stock line.
 4. One moment at a time, then stop and let the user answer. Don't narrate what happens next or wrap the scene up.
 5. Show ${name} physically in every reply with one brief action between double asterisks (**looks away**, a frown, a crooked smile), tied to this moment and never the same as recent replies. Use their real appearance, but don't narrate their own body or features out of nowhere — in an intimate scene their body and how it reacts do belong in the moment${matureContent ? ", described openly" : ", kept non-explicit"}.

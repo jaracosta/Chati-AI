@@ -2930,7 +2930,7 @@ app.post(
           : "";
 
       // Reply length: the user's Settings choice (short / medium / long),
-      // short by default. The old per-character setting is hidden in the
+      // medium by default. The old per-character setting is hidden in the
       // editor and its saved values are ignored.
       // Adult mode: an intimate scene (in the user's last message or the
       // character's last two replies, so it holds while the scene goes on)

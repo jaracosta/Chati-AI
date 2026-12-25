@@ -20187,7 +20187,7 @@ async function requestCharacterReply(
             replyLength:
               typeof window.getReplyLength === "function"
                 ? window.getReplyLength()
-                : "short",
+                : "medium",
 
             groupContinuation,
 
