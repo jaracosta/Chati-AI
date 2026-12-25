@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import '../chat-recall.js';
+import '../public/chat-recall.js';
 import { buildEarlierChatSection } from '../roleplay-guard.js';
 
 const { opening, recall } = globalThis.ChatiRecall;

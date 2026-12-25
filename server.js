@@ -855,169 +855,20 @@ app.use(
 );
 
 
-// Only the browser app is public. Server code, package files, migrations,
-// tests and node_modules live in the same folder and must never be served.
-const PUBLIC_ROOT_FILES =
-  new Set([
-    "index.html",
-    "manifest.webmanifest",
-    "sw.js",
-    "style.css",
-    "account-ui.css",
-    "account-profile.css",
-    "media.css",
-    "app-polish.css",
-    "ui-smooth.css",
-    "app-shell.css",
-    "app-shell.js",
-    "mini-window.js",
-    "voice-call.js",
-    "voice-call.css",
-    "message-cache.js",
-    "idb-snapshot.js",
-    "mini-window.css",
-    "i18n.js",
-    "explore.js",
-    "chati-robot.js",
-    "image-gen.js",
-    "chati-robot.css",
-    "polish-chat.css",
-    "polish-chat.js",
-    "polish-app.css",
-    "polish-app.js",
-    "character-extras.css",
-    "character-extras.js",
-    "story-extras.css",
-    "story-extras.js",
-    "canon-voice.css",
-    "canon-voice.js",
-    "chat-recall.js",
-    "home.css",
-    "chat-screen.css",
-    "home.js",
-    "character-voice.css",
-    "character-voice.js",
-    "script.js",
-    "supabase-auth.js",
-    "api-session.js",
-    "account-profile.js",
-    "cloud-db.js",
-    "conversation-db.js",
-    "conversation-sync.js",
-    "sync-coordinator.js",
-    "cloud-media.js",
-    "cloud-sync.js",
-    "account-ui.js",
-    "media.js",
-    "app-polish.js"
-  ]);
-
-
-function isPublicStaticPath(
-  rawPath
-) {
-
-  let requestPath;
-
-
-  try {
-
-    requestPath =
-      decodeURIComponent(
-        rawPath
-      );
-
-  }
-
-  catch {
-
-    return false;
-
-  }
-
-
-  // Block "/assets/../server.js" and similar escapes out of /assets/.
-  if (
-    requestPath.includes("..") ||
-    requestPath.includes("\\") ||
-    requestPath.includes("\0")
-  ) {
-
-    return false;
-
-  }
-
-
-  if (
-    requestPath === "/"
-  ) {
-
-    return true;
-
-  }
-
-
-  if (
-    requestPath.startsWith(
-      "/assets/"
-    )
-  ) {
-
-    return true;
-
-  }
-
-
-  return PUBLIC_ROOT_FILES.has(
-    requestPath.slice(1)
+// Only the browser app (public/) is served. Server code, package files,
+// .env, migrations, tests and node_modules live outside it.
+const PUBLIC_DIR =
+  path.join(
+    __dirname,
+    "public"
   );
-
-}
-
-
-app.use(
-
-  (
-    req,
-    res,
-    next
-  ) => {
-
-    if (
-      (req.method === "GET" ||
-        req.method === "HEAD") &&
-      !req.path.startsWith(
-        "/api/"
-      ) &&
-      !isPublicStaticPath(
-        req.path
-      )
-    ) {
-
-      res
-        .status(404)
-        .type("text/plain")
-        .send(
-          "Not found"
-        );
-
-      return;
-
-    }
-
-
-    next();
-
-  }
-
-);
 
 
 app.use(
 
   express.static(
 
-    __dirname,
+    PUBLIC_DIR,
 
     {
       dotfiles:
