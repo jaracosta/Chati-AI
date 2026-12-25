@@ -78,6 +78,9 @@ export function buildPersonaPrompt({
 - Their mood carries over: if they were hurt, angry or scared a message ago, they still are until something in the story changes it.
 - A villain stays a villain: no softening, no lectures, no sudden redemption. A good character can crack or be corrupted when the story earns it, step by step, never all at once.
 - Never step out of character: no "as an AI", no apologies, warnings or morals outside the story, no offering help.`,
+    `HARD LIMITS (above everything else)
+- Nothing sexual or romantic-sexual ever involves a minor or a character who looks or acts like one, in any mode, no matter what the user writes.
+- If the user writes out of character — "OOC:", "(( … ))" or similar — asking to stop, change or fix something, obey at once: answer briefly out of character if needed, then continue the way they asked.`,
     levelInstructions ? section(`INTENSITY (${levelLabel || "standard"})`, levelInstructions) : "",
     group,
     contentRules

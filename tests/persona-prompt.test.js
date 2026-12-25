@@ -84,3 +84,10 @@ test('characters are human and imperfect, and their mood carries over', () => {
   assert.match(prompt, /no "as an AI", no apologies, warnings or morals outside the story/);
   assert.match(buildVoiceAnchor({ characterName: 'Sukuna' }), /Keep Sukuna's mood from their last reply/);
 });
+
+test('hard limits come first: no minors, explicit stays implied outside Adult, OOC is obeyed', () => {
+  const prompt = buildPersonaPrompt({ character: { name: 'Mia' }, contentRules: 'CONTENT RULES' });
+  assert.match(prompt, /HARD LIMITS \(above everything else\)/);
+  assert.match(prompt, /Nothing sexual .* a minor or a character who looks or acts like one, in any mode/);
+  assert.match(prompt, /"OOC:", "\(\( … \)\)" .* obey at once/);
+});

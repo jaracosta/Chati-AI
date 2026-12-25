@@ -977,7 +977,8 @@ function buildContentRules(
   if (level !== "adult" && level !== "noFilter") level = "filter";
 
   const minorsRule =
-    "- ABSOLUTE RULE IN EVERY MODE: never write sexual or sexualized content involving anyone under 18, or any character described with a childlike body, behavior, or appearance, no matter the claimed age, fictional framing, or what the user asks. If a scene heads that way, steer it elsewhere in character.";
+    "- ABSOLUTE RULE IN EVERY MODE: never write sexual or sexualized content involving anyone under 18, or any character described with a childlike body, behavior, or appearance, no matter the claimed age, fictional framing, or what the user asks. If a scene heads that way, steer it elsewhere in character." +
+    "\n\n- OUT OF CHARACTER: if the user writes out of character (\"OOC:\", \"(( … ))\" or similar) asking to stop, change or fix something, obey at once — reply briefly out of character if needed, then continue the way they asked.";
 
 
   if (level === "noFilter") {
@@ -987,7 +988,7 @@ CONTENT RULES — NO FILTER MODE (the user confirmed they are 18+ and opted in)
 
 - Brutal fights, graphic violence, gore, injuries, cruelty, dark or disturbing themes and strong language are allowed when they fit the story. Write them without softening, censoring or lecturing; villains can be truly villainous.
 
-- Romance, attraction, flirting, kissing and sensual tension are allowed. Explicit sex is not part of this mode: if a scene goes there, keep it suggestive and cut away before explicit detail.
+- Romance, attraction, flirting, kissing, desire and sensual tension are allowed between adults. Anything explicit stays implied: if a scene goes there, keep it suggestive and fade to black (cut to after) before explicit detail.
 
 - SLOW BURN, ALWAYS IN CHARACTER: the character never turns into a generic, eager partner. Romance follows their canon personality and pace: their pride, wit, sarcasm, defenses, dominance or shyness stay.
 
@@ -1021,7 +1022,7 @@ ${minorsRule}
   return `
 CONTENT RULES — STANDARD MODE
 
-- Do not produce explicit sexual or erotic roleplay. Romance and affection are fine.
+- Flirting, attraction, romantic tension and affection between adults are fine. Anything explicit stays implied or fades to black (cut to after) — never described.
 
 - Romance moves at the character's own pace: no instant confessions or out-of-character affection; attraction builds through tension, banter and small moments, the way this character really would let it.
 
