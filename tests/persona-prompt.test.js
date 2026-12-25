@@ -91,3 +91,9 @@ test('hard limits come first: no minors, explicit stays implied outside Adult, O
   assert.match(prompt, /Nothing sexual .* a minor or a character who looks or acts like one, in any mode/);
   assert.match(prompt, /"OOC:", "\(\( … \)\)" .* obey at once/);
 });
+
+test('the creator\'s Flaws go into the prompt next to the personality', () => {
+  const prompt = buildPersonaPrompt({ character: { name: 'Kai', personality: 'Proud swordsman.', flaws: 'Jealous; lies when cornered.' } });
+  assert.match(prompt, /Personality & backstory:\nProud swordsman\.\n\nFlaws \(play them — they are part of who Kai is\):\nJealous; lies when cornered\./);
+  assert.doesNotMatch(buildPersonaPrompt({ character: { name: 'Kai' } }), /Flaws \(/);
+});

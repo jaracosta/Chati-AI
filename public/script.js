@@ -95,6 +95,7 @@ const characterImage = $("characterImage");
 const characterPronouns = $("characterPronouns");
 const characterBio = $("characterBio");
 const characterPersonality = $("characterPersonality");
+const characterFlaws = $("characterFlaws");
 const characterScenario = $("characterScenario");
 const characterInstructions = $("characterInstructions");
 const characterReplyLength = $("characterReplyLength");
@@ -5079,6 +5080,12 @@ function normalizeCharacter(
         ? character.personality
         : "",
 
+    flaws:
+      typeof character?.flaws ===
+      "string"
+        ? character.flaws
+        : "",
+
     scenario:
       typeof character?.scenario ===
       "string"
@@ -6926,6 +6933,12 @@ function fillCharacterForm(
 
   characterPersonality.value =
     normalized.personality;
+
+
+  if (characterFlaws) {
+    characterFlaws.value =
+      normalized.flaws;
+  }
 
 
   characterScenario.value =
@@ -12703,6 +12716,10 @@ characterForm.addEventListener(
         personality:
           characterPersonality
             .value
+            .trim(),
+
+        flaws:
+          (characterFlaws?.value || "")
             .trim(),
 
         scenario:

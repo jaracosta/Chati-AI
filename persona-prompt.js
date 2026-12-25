@@ -34,6 +34,7 @@ export function buildPersonaPrompt({
   const who = [
     character.bio ? String(character.bio).trim() : "",
     character.personality ? `Personality & backstory:\n${String(character.personality).trim()}` : "",
+    character.flaws ? `Flaws (play them — they are part of who ${name} is):\n${String(character.flaws).trim()}` : "",
     character.instructions ? `The creator's rules for ${name} (always follow them):\n${String(character.instructions).trim()}` : "",
     appearance ? `Appearance:\n${appearance}\n- Keep their look consistent; change clothes or condition only when the story does. Mention it only when it matters.${matureContent ? "" : " Keep it non-sexual."}` : "",
     powers && !/no special powers/i.test(powers) ? `Powers & limits:\n${powers}` : "",

@@ -271,6 +271,8 @@
     "Maintain visual continuity": "Mantener continuidad visual",
     "Keep clothing and visible details consistent until the story clearly changes them.": "Mantiene la ropa y los detalles visibles hasta que la historia los cambie.",
     "Personality & Backstory": "Personalidad e historia",
+    "Flaws": "Defectos",
+    "What makes them imperfect: jealous, proud, lies when cornered, quick to anger, can't say sorry...": "Lo que los hace imperfectos: celoso, orgulloso, miente cuando lo acorralan, explota fácil, no sabe pedir perdón...",
     "Who they are, how they think, and what shaped them.": "Quién es, cómo piensa y qué lo marcó.",
     "Describe personality, habits, backstory, motivations, mannerisms, fears, values, relationships...": "Describe la personalidad, hábitos, historia, motivaciones, gestos, miedos, valores, relaciones...",
     "Scenario": "Escenario",

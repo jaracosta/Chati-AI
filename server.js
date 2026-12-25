@@ -2055,6 +2055,12 @@ function normalizeCharacter(
       character.personality ||
       "",
 
+    flaws:
+      String(
+        character.flaws ||
+        ""
+      ).slice(0, 1500),
+
     scenario:
       character.scenario ||
       "",
@@ -3062,7 +3068,7 @@ ${formatAppearanceProfile(character)}
 
 PERSONALITY & BACKSTORY
 ${character.personality || "No personality provided."}
-
+${character.flaws ? `\nFLAWS (play them)\n${character.flaws}\n` : ""}
 SCENARIO
 ${character.scenario || "No scenario provided."}
 
@@ -3227,6 +3233,7 @@ ${groupContinuation
           profile:
             [
               character.personality,
+              character.flaws ? `Flaws: ${character.flaws}` : "",
               character.instructions
             ]
               .filter(Boolean)
@@ -3347,6 +3354,7 @@ ${groupContinuation
           profile:
             [
               character.personality,
+              character.flaws ? `Flaws: ${character.flaws}` : "",
               character.instructions
             ]
               .filter(Boolean)
