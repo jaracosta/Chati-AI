@@ -137,3 +137,13 @@ test("fights have a rhythm: pauses to read, hurt and talk", async () => {
   assert.equal(actionHeavy("*He slams the bead forward and the floor peels up in long strips.* Die."), true);
   assert.equal(actionHeavy("*Smirks.* You call that a technique? Your footwork gives everything away, brat."), false);
 });
+
+test('intimate scenes are recognised in English and Spanish, without false alarms', async () => {
+  const { detectMoment } = await import('../voice-polish.js');
+  for (const text of ['**La lleva a la cama.** Ven.', 'She moans softly', 'Le besa el cuello despacio', 'Se quita la ropa', 'he kisses her neck']) {
+    assert.equal(detectMoment(text)?.kind, 'intimate', text);
+  }
+  for (const text of ['Tenemos que hablar del examen', 'Sussex is nice this time of year']) {
+    assert.notEqual(detectMoment(text)?.kind, 'intimate', text);
+  }
+});
