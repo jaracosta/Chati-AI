@@ -7,6 +7,7 @@ import dotenv from "dotenv";
 import OpenAI, { toFile } from "openai";
 import { createChatProvider, extractJsonObject } from "./chat-provider.js";
 import { createRequireSession } from "./api-auth.js";
+import { createStorageMedia } from "./storage-media.js";
 import {
   buildImagePromptMessages,
   buildSaferRetryMessages,
@@ -501,7 +502,7 @@ app.use(
   express.json({
     limit:
       process.env.JSON_BODY_LIMIT ||
-      "50mb",
+      "8mb",
 
     strict:
       true
@@ -776,6 +777,15 @@ app.use(
   "/api",
   createRequireSession()
 );
+
+// Voice notes, videos and voice samples arrive as signed URLs to the
+// user's own folder in Supabase Storage (storage-media.js).
+const storageMedia =
+  createStorageMedia({
+    supabaseUrl:
+      process.env.SUPABASE_URL ||
+      undefined
+  });
 
 
 app.get(
@@ -2629,7 +2639,20 @@ app.post(
     if (req.body?.consent !== true) {
       return res.status(400).json({ error: "Confirm that you have the right to use this voice." });
     }
-    const samples = (Array.isArray(req.body?.samples) ? req.body.samples : [])
+    const rawSamples = Array.isArray(req.body?.samples) ? req.body.samples.slice(0, 25) : [];
+    let sampleUrls;
+    try {
+      // Samples come as signed URLs to the user's uploads (or, from older
+      // apps, as data URLs).
+      sampleUrls = await Promise.all(rawSamples.map(sample =>
+        typeof sample === "string" ? sample : storageMedia.toDataUrl(sample?.url, req.userId)
+      ));
+    }
+    catch (error) {
+      console.warn(`⚠️ Voice samples could not be loaded: ${error?.message || error}`);
+      return res.status(400).json({ error: "Couldn't read the voice samples. Please try again." });
+    }
+    const samples = sampleUrls
       .map(decodeDataUrl)
       .filter(sample => sample && /^(audio|video)\/|^application\/octet-stream/.test(sample.mimeType));
     try {
@@ -2797,6 +2820,10 @@ app.post(
 
       const messages =
         req.body.messages;
+      await storageMedia.resolveMessages(
+        messages,
+        req.userId
+      );
 
 
       // The card the app stored, else one this server already wrote. If
