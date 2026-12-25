@@ -1,5 +1,5 @@
 // CHATI-AI V15 — adds a "New character" tile after the user's own
-// characters on Home (see home-v15.css). The grid is re-rendered by
+// characters on Home (see home.css). The grid is re-rendered by
 // script.js, so the tile is put back whenever the grid changes.
 (() => {
   "use strict";

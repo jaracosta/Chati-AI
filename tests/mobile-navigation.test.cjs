@@ -5,8 +5,8 @@ const dom=new JSDOM('<body><aside class="sidebar"><button id="settingsBtn"></but
 const w=dom.window;w.matchMedia=()=>({matches:false,addEventListener(){}});
 w.ChatiAuth={getSession:async()=>({data:{session:null}}),getClient:()=>({})};
 w.localStorage.setItem('chatiLoadedWorkspaceUidV6','__anonymous__');
-w.eval(fs.readFileSync('account-profile-v6.js','utf8'));
-w.eval(fs.readFileSync('app-polish-v6.js','utf8'));
+w.eval(fs.readFileSync('account-profile.js','utf8'));
+w.eval(fs.readFileSync('app-polish.js','utf8'));
 w.document.dispatchEvent(new w.Event('DOMContentLoaded'));
 (async()=>{
  await w.ChatiWorkspaceReady;
@@ -29,7 +29,7 @@ w.document.dispatchEvent(new w.Event('DOMContentLoaded'));
  // The real app observes these views during initialization.
  // Reinitialize the shell with the creator view present in the DOM.
  w.document.getElementById('v6MobileDock').remove();
- w.eval(fs.readFileSync('app-polish-v6.js','utf8'));
+ w.eval(fs.readFileSync('app-polish.js','utf8'));
  creator.classList.remove('hidden');
  await new Promise(resolve=>w.setTimeout(resolve,0));
  assert.ok(w.document.body.classList.contains('v6-creator-active'),'Editing must hide persistent navigation');
