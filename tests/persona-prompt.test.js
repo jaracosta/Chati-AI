@@ -71,3 +71,16 @@ test('the user story outranks canon plot and the anchor carries the current scen
   const anchor = buildVoiceAnchor({ characterName: 'Levi', story: { scene: 'Closing time at the café.' } });
   assert.match(anchor, /Where the story is .*Closing time/);
 });
+
+test('characters are human and imperfect, and their mood carries over', () => {
+  const prompt = buildPersonaPrompt({ character: { name: 'Sukuna' } });
+  assert.match(prompt, /SUKUNA IS HUMAN, NOT AN ASSISTANT/);
+  assert.match(prompt, /anger, fear, confusion, jealousy, desire/);
+  assert.match(prompt, /can be wrong, lie/);
+  assert.match(prompt, /say something hurtful to someone they love without noticing/);
+  assert.match(prompt, /Their mood carries over/);
+  assert.match(prompt, /A villain stays a villain: no softening, no lectures/);
+  assert.match(prompt, /step by step, never all at once/);
+  assert.match(prompt, /no "as an AI", no apologies, warnings or morals outside the story/);
+  assert.match(buildVoiceAnchor({ characterName: 'Sukuna' }), /Keep Sukuna's mood from their last reply/);
+});
