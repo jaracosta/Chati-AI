@@ -248,3 +248,15 @@ test('adultModel uses ADULT_MODEL, else the No Filter model', async () => {
   assert.equal(adultModel({ OPENROUTER_API_KEY: 'k', NO_FILTER_MODEL: 'x-ai/grok-4.7' }), 'x-ai/grok-4.7');
   assert.equal(adultModel({ OPENROUTER_API_KEY: 'k', ADULT_MODEL: 'off' }), '');
 });
+
+test('Adult replies are one step longer than Settings, without walls of text', async () => {
+  const { adultReplyLength, replyTokenLimit, replyLengthRule, buildCharacterLock } = await import('../roleplay-guard.js');
+  assert.equal(adultReplyLength(undefined), 'adult');
+  assert.equal(adultReplyLength('medium'), 'adult');
+  assert.equal(adultReplyLength('short'), 'medium');
+  assert.equal(adultReplyLength('long'), 'long');
+  assert.ok(replyTokenLimit('adult') > replyTokenLimit('medium'));
+  assert.ok(replyTokenLimit('adult') < replyTokenLimit('long'));
+  assert.match(replyLengthRule('adult'), /2-3 short paragraphs/);
+  assert.match(buildCharacterLock({ characterName: 'Mia', replyLength: 'adult' }), /2-3 short paragraphs/);
+});
