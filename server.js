@@ -3590,10 +3590,16 @@ ${groupContinuation
 
       // Longest reply before it counts as running away (the reply range is
       // about 200 words; a call line is short).
+      // A reply that runs past this many words is cut on a finished
+      // sentence. Longer lengths get more room, so a full Adult or intimate
+      // reply isn't cut halfway while it is still being written.
       const replyWordLimit =
         voiceCall
           ? 90
-          : 230;
+          : ({ adult: 300, long: 380 })[replyLength] || 230;
+
+      // Why the streamed reply was stopped early (for the logs, no text).
+      let streamCutReason = "";
 
 
       // What the user wrote lately, to tell gibberish from a language the
@@ -3750,6 +3756,11 @@ ${groupContinuation
                 ).length <
                 generatedText.length
               ) {
+
+                streamCutReason =
+                  generatedText.split(/\s+/).length > replyWordLimit
+                    ? "word limit " + replyWordLimit
+                    : "repeated lines";
 
                 break;
 
@@ -4216,6 +4227,18 @@ ${groupContinuation
           }
 
           if (polished !== generatedText) {
+
+            // Which step changed what the user saw being written (no text).
+            console.log(
+              "✂️ Reply changed after streaming — " +
+                (streamCutReason || "repeats removed") +
+                ", words " +
+                generatedText.split(/\s+/).length +
+                " → " +
+                polished.split(/\s+/).length +
+                ", model: " +
+                chatModel
+            );
 
             generatedText =
               polished;
