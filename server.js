@@ -36,6 +36,7 @@ import {
   capTokensForLength,
   normalizeReplyLength,
   resolveReplyLength,
+  adultReplyLength,
   findRepeatedPhrases,
   getModelContextTokens,
   getSamplingSettings,
@@ -2951,13 +2952,17 @@ app.post(
           detectMoment(String(text || ""))?.kind === "intimate"
         );
 
+      // The rest of Adult is one step longer than Settings (medium →
+      // 2-3 fuller paragraphs).
       const replyLength =
         adultIntimateScene
           ? "long"
-          : resolveReplyLength(
-              "auto",
-              req.body.replyLength
-            );
+          : contentLevel === "adult"
+            ? adultReplyLength(req.body.replyLength)
+            : resolveReplyLength(
+                "auto",
+                req.body.replyLength
+              );
 
 
       // A voice call (voice-call.js): the reply is spoken by the

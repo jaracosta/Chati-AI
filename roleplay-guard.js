@@ -438,6 +438,13 @@ const LENGTHS = {
     range: "1-2 short paragraphs (about 50-110 words): a few spoken lines and clear **actions** — what they do, their moves in a fight, gestures, how they react. More doing than talking, never a speech",
     big: "a big moment may take a third short paragraph"
   },
+  // Adult mode's everyday length (not a Settings choice): a bit fuller than
+  // medium — more of what they do, feel and notice — without walls of text.
+  adult: {
+    tokens: 680,
+    range: "2-3 short paragraphs (about 100-170 words): spoken lines, clear **actions**, and what they feel, notice and want in the moment. Vivid and full, never padded, never a speech",
+    big: "a big moment may take a fourth paragraph"
+  },
   long: {
     tokens: 800,
     range: "2-4 short paragraphs (about 80-180 words) when there is something to tell, fewer when there isn't. A paragraph is a short **action** and what they say, or just a spoken line",
@@ -452,6 +459,13 @@ export function resolveReplyLength(characterLength, settingLength) {
   if (own !== "auto") return own;
   const setting = normalizeReplyLength(settingLength);
   return setting !== "auto" ? setting : "medium";
+}
+
+// Adult mode, outside intimate scenes (those get "long"): one step longer
+// than the Settings choice — short → medium, medium → adult, long stays.
+export function adultReplyLength(settingLength) {
+  const length = resolveReplyLength("auto", settingLength);
+  return length === "short" ? "medium" : length === "medium" ? "adult" : length;
 }
 
 export function replyLengthRule(length = "medium") {
@@ -499,7 +513,7 @@ export function guessLanguage(text) {
 
 export function buildCharacterLock({ characterName, card = null, replyLength = "medium", language = "en", examples = [], profile = "" }) {
   const name = String(characterName || "the character").trim();
-  const budget = replyLengthRule(REPLY_LENGTHS.includes(replyLength) && replyLength !== "auto" ? replyLength : "medium");
+  const budget = replyLengthRule(LENGTHS[replyLength] ? replyLength : "medium");
   const samples = card?.samples?.[language === "es" ? "es" : "en"] || [];
   // Lines the creator wrote in the editor (only the character's own words).
   const creatorLines = (Array.isArray(examples) ? examples : [])
