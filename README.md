@@ -71,6 +71,7 @@ environment settings (Render). Never commit them.
 | `OPENROUTER_MODEL` | Characters in the **Filter** level |
 | `NO_FILTER_MODEL` | Characters in **No Filter** (default `anthracite-org/magnum-v4-72b`) |
 | `ADULT_MODEL` | Characters in **Adult** (18+ after accepting the terms) |
+| `ADULT_BASE_URL` / `ADULT_API_KEY` | Optional: send **Adult** to its own OpenAI-compatible provider (e.g. `https://api.featherless.ai/v1`). If it fails, `OPENROUTER_FALLBACK_MODEL` answers |
 | `OPENROUTER_FALLBACK_MODEL` | Used when the main model fails or doesn't start answering |
 | `OPENROUTER_MEMORY_MODEL`, `OPENAI_MEMORY_MODEL` | Writes the long-term memory summaries |
 | `CHATI_MODEL` | Chati, the assistant robot |

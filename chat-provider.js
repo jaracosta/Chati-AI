@@ -17,6 +17,11 @@ export function createChatProvider(env, openai) {
       "X-OpenRouter-Title": "Chati-AI"
     }
   });
+  // Adult on its own provider (e.g. Featherless for Euryale): ADULT_BASE_URL
+  // + ADULT_API_KEY send only the ADULT_MODEL replies there; everything else
+  // stays on OpenRouter. If that provider fails or is slow to start, the
+  // reply comes from OPENROUTER_FALLBACK_MODEL on OpenRouter instead.
+  const adult = directAdult(env);
   return {
     // Structured JSON (chat memory) through OpenRouter. Not every provider
     // supports strict JSON schemas, so the schema goes in the instructions
@@ -105,7 +110,16 @@ export function createChatProvider(env, openai) {
         // OPENROUTER_FALLBACK_MODEL: if the main model is down or busy (e.g.
         // its only provider fails), OpenRouter answers with this one instead.
         const fallback = String(env.OPENROUTER_FALLBACK_MODEL || "").trim();
-        const call = (model, withFallback, signal) => router.chat.completions.create({
+        const call = (model, withFallback, signal) => adult && model === adult.model
+          ? adult.client.chat.completions.create({
+            model,
+            messages: textOnly(messages),
+            max_tokens: request.max_output_tokens,
+            ...(request.sampling || {}),
+            stop: ROLEPLAY_STOP_SEQUENCES,
+            stream: Boolean(request.stream)
+          }, signal ? { signal } : undefined)
+          : router.chat.completions.create({
           model,
           ...(withFallback && fallback && fallback !== model ? { models: [model, fallback] } : {}),
           messages: isClaude(model) ? claudeMessages(messages) : messages,
@@ -135,10 +149,18 @@ export function createChatProvider(env, openai) {
           stream: Boolean(request.stream)
         }, signal ? { signal } : undefined);
         if (!request.stream) {
-          const result = await call(request.model, true);
+          let result;
+          try {
+            result = await call(request.model, true);
+          } catch (error) {
+            if (!(adult && request.model === adult.model && fallback)) throw error;
+            console.warn("⚠️ Adult provider failed (" + request.model + "): " + describeProviderError(error) + " — answering with " + fallback);
+            result = await call(fallback, false);
+          }
           return { output_text: result.choices?.[0]?.message?.content || "" };
         }
-        const result = await openFastStream(call, request.model, fallback, firstTokenTimeout(env));
+        const result = await openFastStream(call, request.model, fallback,
+          adult && request.model === adult.model ? adult.timeout : firstTokenTimeout(env));
         return (async function* () {
           let text = "";
           let finishReason = null;
@@ -166,6 +188,30 @@ export function createChatProvider(env, openai) {
       }
     }
   };
+}
+
+// ADULT_BASE_URL + ADULT_API_KEY + ADULT_MODEL: the Adult model on its own
+// OpenAI-compatible provider. Null when any of them is missing.
+export function directAdult(env = {}) {
+  const baseURL = String(env.ADULT_BASE_URL || "").trim();
+  const apiKey = String(env.ADULT_API_KEY || "").trim();
+  const model = String(env.ADULT_MODEL || "").trim();
+  if (!baseURL || !apiKey || !model || model.toLowerCase() === "off") return null;
+  const timeout = Number(env.ADULT_FIRST_TOKEN_TIMEOUT_MS);
+  return {
+    model,
+    // Big models there can take longer to start than OpenRouter's.
+    timeout: Number.isFinite(timeout) && timeout >= 0 ? timeout : 20000,
+    client: new OpenAI({ apiKey, baseURL })
+  };
+}
+
+// Text-only models (Euryale…) reject image parts: keep only the text.
+export function textOnly(messages) {
+  return messages.map(message => typeof message.content === "string" ? message : {
+    ...message,
+    content: message.content.filter(part => part.type === "text").map(part => part.text).join("\n")
+  });
 }
 
 // Claude (Anthropic) through OpenRouter.
