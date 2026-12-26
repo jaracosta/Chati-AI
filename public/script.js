@@ -2852,11 +2852,25 @@ async function restoreChatiBackupFile(
       );
 
 
+    // Import INTO what is already saved: new characters, groups and chats
+    // are added, nothing saved is replaced or deleted. Signed in, the
+    // added characters and chats then upload to the account like any
+    // other saved chat (cloud sync picks up new local items).
+    await flushAppDataWrites();
+
+    const merged =
+      window.ChatiBackupMerge.mergeBackup(
+        {
+          local:
+            getChatiLocalStorageSnapshot(),
+          appData:
+            getChatiAppDataSnapshot()
+        },
+        storage
+      );
+
     const stats =
-      getBackupTextStats({
-        ...storage.local,
-        ...storage.appData
-      });
+      merged.stats;
 
 
     const mediaCount =
@@ -2865,7 +2879,9 @@ async function restoreChatiBackupFile(
 
     const confirmation =
       window.confirm(
-        `Restore this Chati-AI backup?\n\n${stats.characterCount} characters\n${stats.groupCount} groups\n${stats.chatCount} chats\n${mediaCount} stored media items\n\nYour current saved Chati-AI local data will be replaced. Private sessions are not affected because they are temporary.`
+        spanishUi()
+          ? `¿Importar esta copia de Chati-AI?\n\nNuevos: ${stats.addedCharacters} personajes · ${stats.addedGroups} grupos · ${stats.addedChats} chats\nYa guardados (se quedan igual): ${stats.keptCharacters}\n\nNo se borra ni se reemplaza nada de lo que ya tienes.`
+          : `Import this Chati-AI backup?\n\nNew: ${stats.addedCharacters} characters · ${stats.addedGroups} groups · ${stats.addedChats} chats\nAlready saved (kept as they are): ${stats.keptCharacters}\n\nNothing you have saved is deleted or replaced.`
       );
 
 
@@ -2874,7 +2890,7 @@ async function restoreChatiBackupFile(
     ) {
 
       setBackupStatus(
-        "Restore cancelled. Nothing was changed.",
+        "Import cancelled. Nothing was changed.",
         "neutral"
       );
 
@@ -2885,8 +2901,8 @@ async function restoreChatiBackupFile(
 
     setBackupStatus(
       mediaCount
-        ? "Restoring saved media and local data..."
-        : "Restoring local data...",
+        ? "Importing saved media and chats..."
+        : "Importing chats...",
       "working"
     );
 
@@ -2907,8 +2923,8 @@ async function restoreChatiBackupFile(
 
 
     await replaceChatiPersistentStorage(
-      storage.local,
-      storage.appData
+      merged.local,
+      merged.appData
     );
 
 
@@ -2917,13 +2933,15 @@ async function restoreChatiBackupFile(
     ) {
 
       backupDataStatus.textContent =
-        "Restored";
+        "Imported";
 
     }
 
 
     setBackupStatus(
-      `Restore complete · ${stats.characterCount} characters · ${stats.groupCount} groups · ${stats.chatCount} chats${restoredMedia ? ` · ${restoredMedia} media items` : ""}. Reloading Chati-AI...`,
+      spanishUi()
+        ? `Importación lista · ${stats.addedCharacters} personajes · ${stats.addedGroups} grupos · ${stats.addedChats} chats agregados${restoredMedia ? ` · ${restoredMedia} archivos` : ""}. Recargando Chati-AI...`
+        : `Import complete · ${stats.addedCharacters} characters · ${stats.addedGroups} groups · ${stats.addedChats} chats added${restoredMedia ? ` · ${restoredMedia} media items` : ""}. Reloading Chati-AI...`,
       "success"
     );
 
@@ -2971,6 +2989,175 @@ async function restoreChatiBackupFile(
     }
 
   }
+
+}
+
+
+function spanishUi() {
+  return window.ChatiI18n?.lang === "es";
+}
+
+
+// Settings › Backup: characters with the same name and information, each
+// with its chat count and a button to delete that copy.
+function renderDuplicateCharacters() {
+
+  const box =
+    document.getElementById(
+      "duplicateCharacters"
+    );
+
+  const list =
+    document.getElementById(
+      "duplicateCharactersList"
+    );
+
+  if (
+    !box ||
+    !list ||
+    !window.ChatiBackupMerge
+  ) {
+
+    return;
+
+  }
+
+  const sets =
+    window.ChatiBackupMerge.findDuplicateCharacters(
+      characters
+    );
+
+  list.replaceChildren();
+
+  box.classList.toggle(
+    "hidden",
+    !sets.length
+  );
+
+  sets.forEach(
+    set => {
+
+      const row =
+        document.createElement(
+          "div"
+        );
+
+      row.className =
+        "duplicate-set";
+
+      set.forEach(
+        (
+          character,
+          index
+        ) => {
+
+          const item =
+            document.createElement(
+              "div"
+            );
+
+          item.className =
+            "duplicate-item";
+
+          const label =
+            document.createElement(
+              "span"
+            );
+
+          const chatCount =
+            getCharacterChats(
+              character.id
+            ).length;
+
+          const created =
+            Number(character.createdAt)
+              ? new Date(Number(character.createdAt)).toLocaleDateString()
+              : "";
+
+          label.textContent =
+            `${character.name} · ${spanishUi() ? "copia" : "copy"} ${index + 1} · ${chatCount} chat${chatCount === 1 ? "" : "s"}${created ? ` · ${created}` : ""}`;
+
+          const remove =
+            document.createElement(
+              "button"
+            );
+
+          remove.type =
+            "button";
+
+          remove.className =
+            "duplicate-delete-btn";
+
+          remove.textContent =
+            spanishUi() ? "Eliminar" : "Delete";
+
+          remove.addEventListener(
+            "click",
+            () => {
+
+              if (
+                isSending ||
+                !confirm(
+                  spanishUi()
+                    ? `¿Eliminar esta copia de "${character.name}" (${chatCount} chat${chatCount === 1 ? "" : "s"})?\n\nLa otra copia se queda.`
+                    : `Delete this copy of "${character.name}" (${chatCount} chat${chatCount === 1 ? "" : "s"})?\n\nThe other copy stays.`
+                )
+              ) {
+
+                return;
+
+              }
+
+              const wasOpen =
+                currentCharacter &&
+                String(currentCharacter.id) ===
+                  String(character.id);
+
+              deleteStandaloneCharacterPermanently(
+                character
+              );
+
+              if (
+                wasOpen
+              ) {
+
+                currentChatId =
+                  null;
+
+                currentCharacter =
+                  null;
+
+                showHomeView();
+
+              }
+
+              renderCharacters();
+
+              renderDuplicateCharacters();
+
+              refreshBackupDataStatus();
+
+            }
+          );
+
+          item.append(
+            label,
+            remove
+          );
+
+          row.append(
+            item
+          );
+
+        }
+      );
+
+      list.append(
+        row
+      );
+
+    }
+  );
 
 }
 
@@ -7821,6 +8008,7 @@ function openSettings() {
   renderRoleplayLevelSettings();
   updateSettingsCurrentEditor();
   refreshBackupDataStatus();
+  renderDuplicateCharacters();
   renderInstallExperience();
 
 

@@ -1,4 +1,4 @@
-const CACHE_NAME = "chati-ai-v16.9.1";
+const CACHE_NAME = "chati-ai-v16.9.2";
 
 self.addEventListener("install", (event) => {
   // Do not pre-cache during install. Private development tunnels such as
