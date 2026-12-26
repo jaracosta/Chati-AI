@@ -186,3 +186,41 @@ test('Grok 4.x thinks briefly, gets room for it, and gets no repetition penaltie
     assert.equal(payload.min_p, undefined);
   } finally { globalThis.fetch = originalFetch; }
 });
+
+test('Adult goes to its own provider, and falls back to OpenRouter when it fails', async () => {
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  let adultDown = false;
+  globalThis.fetch = async (url, options) => {
+    const body = JSON.parse(options.body);
+    calls.push({ url: String(url), auth: new Headers(options.headers).get('Authorization'), body });
+    if (String(url).startsWith('https://api.featherless.ai') && adultDown) {
+      return new Response(JSON.stringify({ error: { message: 'down' } }), { status: 500, headers: { 'content-type': 'application/json' } });
+    }
+    return new Response(JSON.stringify({ choices: [{ message: { content: 'from ' + body.model } }] }), { headers: { 'content-type': 'application/json' } });
+  };
+  const env = {
+    OPENROUTER_API_KEY: 'router-key', OPENROUTER_FALLBACK_MODEL: 'venice/model',
+    ADULT_BASE_URL: 'https://api.featherless.ai/v1', ADULT_API_KEY: 'feather-key',
+    ADULT_MODEL: 'Sao10K/L3.3-70B-Euryale-v2.3'
+  };
+  try {
+    const provider = createChatProvider(env, {});
+    const input = [{ role: 'user', content: [{ type: 'input_text', text: 'Hi' }, { type: 'input_image', image_url: 'data:image/png;base64,AA' }] }];
+    const out = await provider.responses.create({ model: env.ADULT_MODEL, instructions: 'x', input, stream: false, max_output_tokens: 800 });
+    assert.equal(out.output_text, 'from Sao10K/L3.3-70B-Euryale-v2.3');
+    assert.equal(calls[0].url, 'https://api.featherless.ai/v1/chat/completions');
+    assert.equal(calls[0].auth, 'Bearer feather-key');
+    assert.equal(calls[0].body.messages[1].content, 'Hi', 'images dropped for the text-only model');
+    assert.equal(calls[0].body.models, undefined);
+    assert.equal(calls[0].body.provider, undefined);
+    // Other levels stay on OpenRouter.
+    await provider.responses.create({ model: 'x-ai/grok-4.7', instructions: 'x', input: [], stream: false, max_output_tokens: 100 });
+    assert.equal(calls.at(-1).url, 'https://openrouter.ai/api/v1/chat/completions');
+    // Featherless down → Venice on OpenRouter.
+    adultDown = true;
+    const fallback = await provider.responses.create({ model: env.ADULT_MODEL, instructions: 'x', input: [], stream: false, max_output_tokens: 800 });
+    assert.equal(fallback.output_text, 'from venice/model');
+    assert.equal(calls.at(-1).auth, 'Bearer router-key');
+  } finally { globalThis.fetch = originalFetch; }
+});
