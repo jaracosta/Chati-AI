@@ -2267,6 +2267,98 @@ async function exportCurrentChat() {
 }
 
 
+async function applyMergedImport(
+  merged
+) {
+
+  const currentLocal =
+    getChatiLocalStorageSnapshot();
+
+  Object.entries(
+    merged.local ||
+    {}
+  )
+    .forEach(
+      (
+        [
+          key,
+          value
+        ]
+      ) => {
+
+        if (
+          typeof value === "string" &&
+          currentLocal[key] === undefined
+        ) {
+
+          localStorage.setItem(
+            key,
+            value
+          );
+
+        }
+
+      }
+    );
+
+  Object.entries(
+    merged.appData ||
+    {}
+  )
+    .forEach(
+      (
+        [
+          key,
+          value
+        ]
+      ) => {
+
+        if (
+          key === "chatiCharacters" ||
+          typeof value !== "string" ||
+          getAppDataValue(
+            key
+          ) === value
+        ) {
+
+          return;
+
+        }
+
+        setAppDataValue(
+          key,
+          value
+        );
+
+      }
+    );
+
+  // Characters last: saveCharacters() announces the change, and by then
+  // the imported chats are already in place for the chat sync.
+  if (
+    typeof merged.appData?.chatiCharacters === "string" &&
+    getAppDataValue(
+      "chatiCharacters"
+    ) !== merged.appData.chatiCharacters
+  ) {
+
+    characters =
+      JSON.parse(
+        merged.appData.chatiCharacters
+      )
+        .map(
+          normalizeCharacter
+        );
+
+    saveCharacters();
+
+  }
+
+  await flushAppDataWrites();
+
+}
+
+
 function isLegacyChatiBackup(
   data
 ) {
@@ -3075,9 +3167,13 @@ async function restoreChatiBackupFile(
     }
 
 
-    await replaceChatiPersistentStorage(
-      merged.local,
-      merged.appData
+    // Write only what the import added, through the app's own save path
+    // (in-memory copy + IndexedDB queue + the change event cloud sync
+    // listens to). Replacing the whole database here left the in-memory
+    // copy stale: signed in, the next sync save wrote the old character
+    // list back over the import, and the clear also wiped sync state.
+    await applyMergedImport(
+      merged
     );
 
 
