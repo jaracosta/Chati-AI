@@ -1838,10 +1838,20 @@ function dataUrlToBlob(
 }
 
 
-async function buildMediaBackup() {
+async function buildMediaBackup(
+  keep = null
+) {
 
+  // keep(id): only these media items (e.g. the ones one chat uses).
   const stored =
-    await getStoredMediaEntries();
+    (await getStoredMediaEntries())
+      .filter(
+        entry =>
+          !keep ||
+          keep(
+            entry.id
+          )
+      );
 
 
   const media = [];
@@ -1885,7 +1895,8 @@ async function buildMediaBackup() {
 
 
 function downloadBackupFile(
-  backup
+  backup,
+  fileLabel = "backup"
 ) {
 
   const payload =
@@ -1933,7 +1944,7 @@ function downloadBackupFile(
     url;
 
   link.download =
-    `chati-ai-backup-${timestamp}.json`;
+    `chati-ai-${fileLabel}-${timestamp}.json`;
 
 
   document.body.appendChild(
@@ -2107,6 +2118,148 @@ async function exportChatiBackup() {
 
     setBackupBusy(
       false
+    );
+
+  }
+
+}
+
+
+// Chat menu › Export Chat: this character (or group) and this one chat,
+// memory and its stored voice notes / videos included, as a backup file.
+// Settings › Import Backup adds it to any device or account.
+async function exportCurrentChat() {
+
+  if (
+    isSending ||
+    !currentCharacter ||
+    !currentChatId
+  ) {
+
+    return;
+
+  }
+
+  if (
+    isPrivateChat(
+      currentCharacter.id,
+      currentChatId
+    )
+  ) {
+
+    alert(
+      spanishUi()
+        ? "Los chats privados son temporales y no se pueden exportar."
+        : "Private chats are temporary and can't be exported."
+    );
+
+    return;
+
+  }
+
+  try {
+
+    await flushAppDataWrites();
+
+    const chat =
+      getStoredChat(
+        currentCharacter.id,
+        currentChatId
+      );
+
+    const appData =
+      window.ChatiBackupMerge.buildChatExport(
+        characters,
+        currentCharacter.id,
+        chat
+      );
+
+    if (
+      !appData
+    ) {
+
+      return;
+
+    }
+
+    const chatText =
+      JSON.stringify(
+        chat
+      );
+
+    const mediaBackup =
+      await buildMediaBackup(
+        id =>
+          chatText.includes(
+            id
+          )
+      );
+
+    const safeName =
+      String(
+        currentCharacter.name ||
+        "chat"
+      )
+        .toLowerCase()
+        .normalize("NFKD")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 40) ||
+      "chat";
+
+    downloadBackupFile(
+      {
+        format:
+          CHATI_BACKUP_FORMAT,
+        backupVersion:
+          CHATI_BACKUP_VERSION,
+        appVersion:
+          CHATI_BACKUP_APP_VERSION,
+        exportedAt:
+          new Date()
+            .toISOString(),
+        sourceOrigin:
+          window.location.origin,
+        kind:
+          "chat",
+        includesMedia:
+          mediaBackup.media.length > 0,
+        stats: {
+          characters:
+            currentCharacter.isGroup ? 0 : 1,
+          groups:
+            currentCharacter.isGroup ? 1 : 0,
+          chats:
+            1,
+          mediaItems:
+            mediaBackup.media.length,
+          mediaBytes:
+            mediaBackup.totalBytes
+        },
+        localStorage:
+          {},
+        appData,
+        media:
+          mediaBackup.media
+      },
+      `chat-${safeName}`
+    );
+
+  }
+
+  catch (
+    error
+  ) {
+
+    console.error(
+      "Could not export chat:",
+      error
+    );
+
+    alert(
+      spanishUi()
+        ? "No se pudo exportar el chat. No se cambió nada."
+        : "Could not export the chat. Nothing was changed."
     );
 
   }
@@ -18979,6 +19132,19 @@ function closeChatMenu() {
     );
 
 }
+
+
+document.getElementById(
+  "exportChatBtn"
+)?.addEventListener(
+  "click",
+  event => {
+    event.preventDefault();
+    event.stopPropagation();
+    closeChatMenu();
+    exportCurrentChat();
+  }
+);
 
 
 renameChatBtn.addEventListener(

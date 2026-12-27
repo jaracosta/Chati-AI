@@ -60,3 +60,17 @@ test('duplicates: same name and information, groups ignored', () => {
   assert.equal(sets.length, 1);
   assert.deepEqual(sets[0].map(c => c.id), [2, 1], 'oldest first');
 });
+
+test('chat export holds the character (or group + members) and only that chat', () => {
+  const { buildChatExport } = globalThis.ChatiBackupMerge;
+  const list = [{ id: 1, name: 'Mia' }, { id: 2, name: 'Toge' }, { id: 3, name: 'Team', isGroup: true, memberIds: [1, 2] }, { id: 4, name: 'Other' }];
+  const solo = buildChatExport(list, 1, { id: 'a', memory: { facts: ['x'] } });
+  assert.deepEqual(JSON.parse(solo.chatiCharacters).map(c => c.id), [1]);
+  assert.deepEqual(JSON.parse(solo.chatiChats_1), [{ id: 'a', memory: { facts: ['x'] } }]);
+  const group = buildChatExport(list, 3, { id: 'g' });
+  assert.deepEqual(JSON.parse(group.chatiCharacters).map(c => c.id), [1, 2, 3]);
+  assert.equal(buildChatExport(list, 99, { id: 'z' }), null);
+  // Imported on another account: character and chat are added.
+  const merged = globalThis.ChatiBackupMerge.mergeBackup({ local: {}, appData: {} }, { local: {}, appData: solo });
+  assert.deepEqual(merged.stats, { addedCharacters: 1, addedGroups: 0, addedChats: 1, keptCharacters: 0 });
+});
