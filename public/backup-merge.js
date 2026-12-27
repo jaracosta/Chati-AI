@@ -107,7 +107,23 @@
       .map(list => list.slice().sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0)));
   }
 
-  const api = { mergeBackup, findDuplicateCharacters, characterFingerprint };
+  // One chat as a backup's appData: the character (or the group and its
+  // members) plus that one chat, memory included (it lives in the chat).
+  // Importing the file adds it like any backup (mergeBackup).
+  function buildChatExport(characters, characterId, chat) {
+    const list = Array.isArray(characters) ? characters : [];
+    const owner = list.find(item => String(item?.id) === String(characterId));
+    if (!owner || !chat) return null;
+    const members = owner.isGroup
+      ? list.filter(item => !item?.isGroup && (owner.memberIds || []).some(id => String(id) === String(item?.id)))
+      : [];
+    return {
+      [CHARACTERS_KEY]: JSON.stringify([...members, owner]),
+      [CHATS_PREFIX + owner.id]: JSON.stringify([chat])
+    };
+  }
+
+  const api = { mergeBackup, findDuplicateCharacters, characterFingerprint, buildChatExport };
   if (typeof module === "object" && module.exports) module.exports = api;
   root.ChatiBackupMerge = api;
 })(typeof window !== "undefined" ? window : globalThis);
