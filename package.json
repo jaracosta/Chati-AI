@@ -1,6 +1,6 @@
 {
   "name": "chati-ai",
-  "version": "16.9.3",
+  "version": "16.9.4",
   "description": "Chat with characters: Express server + browser app (public/), OpenRouter/OpenAI, Supabase.",
   "main": "server.js",
   "scripts": {
