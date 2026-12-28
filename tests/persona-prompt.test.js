@@ -52,7 +52,7 @@ test('every reply is asked to show the character physically, with a fresh look d
   assert.match(anchor, /Show Levi through what they do: .*white cravat/);
   assert.match(anchor, /Don't narrate their own body or features out of nowhere/);
   assert.match(buildVoiceAnchor({ characterName: 'Mia' }), /Show Mia through what they do/);
-  assert.match(buildPersonaPrompt({ character: { name: 'Levi' } }), /Show Levi physically in every reply/);
+  assert.match(buildPersonaPrompt({ character: { name: 'Levi' } }), /Show what's going on inside Levi\. In the \*\*actions\*\* .*the body's reaction and a short private thought/);
 });
 
 test('the user story outranks canon plot and the anchor carries the current scene', async () => {

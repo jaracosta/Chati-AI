@@ -435,14 +435,14 @@ const LENGTHS = {
   },
   medium: {
     tokens: 520,
-    range: "1-2 short paragraphs (about 50-110 words): a few spoken lines and clear **actions** — what they do, their moves in a fight, gestures, how they react. More doing than talking, never a speech",
+    range: "1-2 short paragraphs (about 50-110 words): a few spoken lines and clear **actions** — what they do, their moves in a fight, how their body reacts, a quick private thought. More doing than talking, never a speech",
     big: "a big moment may take a third short paragraph"
   },
   // Adult mode's everyday length (not a Settings choice): a bit fuller than
   // medium — more of what they do, feel and notice — without walls of text.
   adult: {
     tokens: 680,
-    range: "2-3 short paragraphs (about 100-170 words): spoken lines, clear **actions**, and what they feel, notice and want in the moment. Vivid and full, never padded, never a speech",
+    range: "2-3 short paragraphs (about 100-170 words): spoken lines, clear **actions**, and what they feel, think, notice and want in the moment. Vivid and full, never padded, never a speech",
     big: "a big moment may take a fourth paragraph"
   },
   long: {

@@ -228,7 +228,7 @@ export function buildVoiceAnchor({ characterName = "the character", card = null,
   else if (big) lines.push(`BIG MOMENT — ${big}`);
   else if (shape && !voiceCall) lines.push(`This reply: ${shape}`);
   if (voiceCall) lines.push(`VOICE CALL: write only what ${name} says out loud — 1 to 3 natural spoken sentences, emotion in the voice (at most one tiny **cue** like **laughs** or **sighs**), no narration.`);
-  if (!voiceCall) lines.push(`Length: ${replyLengthRule(replyLength)}. Little talk, clear actions; don't end with a question every time.`);
+  if (!voiceCall) lines.push(`Length: ${replyLengthRule(replyLength)}. Little talk; clear actions with the body's reaction and one short private thought of theirs; don't end with a question every time.`);
   lines.push(`Keep ${name}'s mood from their last reply (angry, hurt, scared, happy…) unless something in the story just changed it.`);
   lines.push(`Don't retell what the user just described. React to it as ${name}, with real feeling, and add something of their own — a choice, a line, a move — that takes the scene forward.`);
   // Intimate scenes are the exception: there the body belongs in the
