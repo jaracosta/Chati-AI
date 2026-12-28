@@ -47,11 +47,13 @@ test('looks are shown through clothes and gear, never by narrating the body', ()
 test('the base prompt asks for emotion that matches the moment and no retelling', () => {
   const prompt = buildPersonaPrompt({ character: { name: 'Astrid' } });
   assert.match(prompt, /Match the weight of the moment/);
-  assert.match(prompt, /Never retell what the user just described/);
-  assert.match(prompt, /don't narrate their own body or features out of nowhere/);
-  assert.match(prompt, /in an intimate scene their body and how it reacts do belong in the moment, kept non-explicit/);
-  assert.match(buildPersonaPrompt({ character: { name: 'Astrid' }, matureContent: true }), /do belong in the moment, described openly/);
+  assert.match(prompt, /Never retell what the user described/);
+  assert.match(prompt, /Don't describe their own looks out of nowhere/);
+  assert.match(prompt, /in an intimate scene their body and how it reacts belong in the moment, kept non-explicit/);
+  assert.match(buildPersonaPrompt({ character: { name: 'Astrid' }, matureContent: true }), /belong in the moment, described openly/);
   assert.match(prompt, /met for the first time, not "heard of"/);
+  assert.match(prompt, /reacts to everything, small things too/);
+  assert.match(prompt, /The thought can contradict their words/);
 });
 
 test('in intimate scenes the body belongs in the reply (openly only with 18+ on)', () => {
