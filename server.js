@@ -57,7 +57,7 @@ import {
   relevantDetails
 } from "./memory-guard.js";
 
-import {
+import { stripEmoji,
   CLICHE_PHRASES,
   appearanceCues,
   buildVoiceAnchor,
@@ -3720,9 +3720,12 @@ ${groupContinuation
           ) {
 
             // Drop anything after the model starts writing the user's turn.
+            // No emojis in a character's reply, even if the model adds one.
             const safeDelta =
-              replyGuard.push(
-                event.delta
+              stripEmoji(
+                replyGuard.push(
+                  event.delta
+                )
               );
 
 

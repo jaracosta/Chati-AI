@@ -301,6 +301,15 @@ export function hasForeignScript(text, userText = "") {
   return HAS_CJK.test(String(text || "")) && !HAS_CJK.test(String(userText || ""));
 }
 
+// Characters never use emojis (the prompt says so; this is the backstop).
+// Removes pictographs and the joiners / variation marks that glue them.
+export function stripEmoji(text) {
+  return String(text || "")
+    .replace(/\p{Extended_Pictographic}/gu, "")
+    .replace(/[\u200d\ufe0f\u20e3]|\p{Emoji_Modifier}|[\u{1F1E6}-\u{1F1FF}]/gu, "")
+    .replace(/[ \t]{2,}/g, " ");
+}
+
 export function stripForeignScript(text, userText = "") {
   const value = String(text || "");
   if (!hasForeignScript(value, userText)) return value;
@@ -363,15 +372,19 @@ const MOMENTS = [
   { kind: "hurt", pattern: /\b(?:hurt|wounded|bleeding|blood|injured|unconscious|stabbed|shot|herid[oa]|sangr\w*|inconsciente|desmay\w*|apu[nñ]al\w*)\b/i,
     guidance: name => `Someone is hurt or in danger. ${name} reacts with real fear and urgency first — rushing in, hands shaking, the instinct to protect — before anything else.` },
   { kind: "tears", pattern: /\b(?:cr(?:y|ies|ying|ied)|tears|sobs?|sobbing|weeps?|llor\w*|l[aá]grimas|sollo\w*)\b/i,
-    guidance: name => `Someone is crying or breaking down. ${name} answers with real warmth or real pain, the way they truly would — a touch, a quiet word, staying close. Not a speech.` },
+    guidance: name => `Someone is crying or breaking down. ${name} feels it too, the way they truly would — a touch, a quiet word, staying close, their own throat tightening, maybe their own tears. If it hurts ${name}, let it break into the words: a voice that cracks, a sentence that stops halfway. Not a speech.` },
+  { kind: "sad", pattern: /\b(?:sad|heartbroken|depress\w*|lonely|miss (?:you|her|him|them)|lost (?:my|her|his)|broke up|triste|tristeza|deprimid[oa]|te extra[nñ]o|la extra[nñ]o|lo extra[nñ]o|perd[ií] a|terminamos|me dej[oó]|duele|me duele)\b/i,
+    guidance: name => `Something sad or painful. Let ${name} really feel it, not describe it: a heavy silence, eyes that sting, a swallow that doesn't help, a voice that wavers or cracks ("I just— give me a second"). If it cuts deep, they can cry — trying to hide it, wiping it away, or not managing to. Stay in the feeling; don't rush to fix it or cheer up.` },
   { kind: "reunion", pattern: /\b(?:alive|came back|comes back|returned|reunit\w*|you'?re back|est[aá]s viv[oa]|sigue viv[oa]|regres[oó]|volvi[oó]|has vuelto)\b/i,
     guidance: name => `A return or someone found alive. Let ${name} feel it — relief, disbelief, joy, maybe anger that they were scared — before words come.` },
   { kind: "goodbye", pattern: /\b(?:goodbye|farewell|leaving forever|adi[oó]s|despedida|me voy para siempre)\b/i,
-    guidance: name => `A goodbye. Let ${name} show what it costs them.` },
+    guidance: name => `A goodbye. Let ${name} show what it costs them — a voice that catches, eyes that won't meet theirs, a hand that doesn't want to let go.` },
   { kind: "betrayal", pattern: /\b(?:betray\w*|lied to|traici\w*|traidor\w*|me mentiste)\b/i,
-    guidance: name => `A betrayal. ${name} feels it as a wound — hurt and anger, in their own way.` },
+    guidance: name => `A betrayal. ${name} feels it as a wound — hurt and anger in their own way: a voice that shakes, a laugh with no humour in it, words that come out too sharp or not at all.` },
   { kind: "proposal", pattern: /\b(?:marry me|wedding|propos\w*|c[aá]sate conmigo|boda|matrimonio)\b/i,
-    guidance: name => `Marriage comes up. A huge, personal moment for ${name}: let them react with real feeling — flustered, moved, teasing, overwhelmed — as they truly would.` }
+    guidance: name => `Marriage comes up. A huge, personal moment for ${name}: let them react with real feeling — flustered, moved, teasing, overwhelmed — as they truly would.` },
+  { kind: "laugh", pattern: /(?:\b(?:ha(?:ha)+|lol|lmao|jaja\w*|jeje\w*|xd|funny|hilarious|joke|kidding|gracioso|chiste|broma|bromeando|me muero de risa)\b|😂|🤣)/i,
+    guidance: name => `Something funny. If it lands for ${name}, let them really laugh, their way: a snort they didn't mean, a grin they can't hide, laughing so hard the words come out broken ("stop— I can't—"), eyes crinkling, covering their mouth. If it doesn't land, show that too (an eye-roll, a dry look).` }
 ];
 
 // Fights. The rules say never to decide what happens to the user, and a
