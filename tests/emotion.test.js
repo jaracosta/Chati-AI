@@ -111,3 +111,11 @@ test('sad and funny moments get their own note: cracked voice, real tears, real 
   assert.match(detectMoment('jaja').guidance('Mia'), /really laugh/);
   assert.match(buildPersonaPrompt({ character: { name: 'Mia' } }), /a voice that cracks mid-sentence/);
 });
+
+test('characters never use emojis', async () => {
+  const { stripEmoji } = await import('../voice-polish.js');
+  assert.equal(stripEmoji('**laughs** Stop 😂 you idiot ❤️'), '**laughs** Stop you idiot ');
+  assert.equal(stripEmoji('Hola 👋🏽 👨‍👩‍👧 🇲🇽 ok'), 'Hola ok');
+  assert.equal(stripEmoji('Tch. 5 minutes — ¿sí? #1 *sigh*'), 'Tch. 5 minutes — ¿sí? #1 *sigh*');
+  assert.match(buildPersonaPrompt({ character: { name: 'Mia' } }), /never emojis/);
+});

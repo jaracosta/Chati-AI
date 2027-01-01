@@ -301,6 +301,15 @@ export function hasForeignScript(text, userText = "") {
   return HAS_CJK.test(String(text || "")) && !HAS_CJK.test(String(userText || ""));
 }
 
+// Characters never use emojis (the prompt says so; this is the backstop).
+// Removes pictographs and the joiners / variation marks that glue them.
+export function stripEmoji(text) {
+  return String(text || "")
+    .replace(/\p{Extended_Pictographic}/gu, "")
+    .replace(/[\u200d\ufe0f\u20e3]|\p{Emoji_Modifier}|[\u{1F1E6}-\u{1F1FF}]/gu, "")
+    .replace(/[ \t]{2,}/g, " ");
+}
+
 export function stripForeignScript(text, userText = "") {
   const value = String(text || "");
   if (!hasForeignScript(value, userText)) return value;
