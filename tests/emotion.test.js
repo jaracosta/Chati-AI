@@ -98,3 +98,16 @@ test('a reply stuck in a loop is cut where the loop starts, on a finished senten
   // A call line stays short.
   assert.ok(cutLoop(loop.slice(loop.indexOf('You...')), { maxWords: 90 }).split(/\s+/).length <= 92);
 });
+
+test('sad and funny moments get their own note: cracked voice, real tears, real laughs', async () => {
+  const { detectMoment } = await import('../voice-polish.js');
+  assert.equal(detectMoment('me siento muy triste hoy')?.kind, 'sad');
+  assert.equal(detectMoment('te extraño mucho')?.kind, 'sad');
+  assert.equal(detectMoment('jajaja eres un idiota')?.kind, 'laugh');
+  assert.equal(detectMoment('haha stop it 😂')?.kind, 'laugh');
+  assert.equal(detectMoment('solo quiero hablar'), null, '"solo" (only) is not sadness');
+  assert.equal(detectMoment('lo siento, llegué tarde'), null, 'a plain apology is not sadness');
+  assert.match(detectMoment('triste').guidance('Mia'), /voice that wavers or cracks/);
+  assert.match(detectMoment('jaja').guidance('Mia'), /really laugh/);
+  assert.match(buildPersonaPrompt({ character: { name: 'Mia' } }), /a voice that cracks mid-sentence/);
+});
