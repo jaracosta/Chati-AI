@@ -3618,6 +3618,62 @@ ${groupContinuation
       let heldBack =
         false;
 
+      // What the app is showing right now. Text is only ever extended;
+      // a "replace" is sent only when the new text doesn't start with it,
+      // so a reply no longer changes in front of the user after the fact.
+      let shownText =
+        "";
+
+      const showText = text => {
+
+        const next =
+          String(text || "");
+
+        if (next === shownText) return false;
+
+        const extends_ =
+          next.startsWith(shownText);
+
+        res.write(
+          JSON.stringify(
+            extends_
+              ? { type: "delta", delta: next.slice(shownText.length) }
+              : { type: "replace", text: next }
+          ) +
+          "\n"
+        );
+
+        shownText =
+          next;
+
+        return !extends_;
+
+      };
+
+      // The same clean-up the finished reply gets (repeats from earlier
+      // replies, worn beats, loops, stray foreign script), applied while
+      // it streams, one finished sentence at a time.
+      const polishForUser = text =>
+        stripForeignScript(
+          cutLoop(
+            dropWornBeats(
+              polishReply(
+                text,
+                previousReplies
+              ),
+              worn
+            ),
+            {
+              maxWords:
+                replyWordLimit
+            }
+          ),
+          recentUserText
+        );
+
+      let polishedUpTo =
+        0;
+
       let refusalText =
         "";
 
@@ -3784,17 +3840,39 @@ ${groupContinuation
 
               }
 
+              // Show finished sentences only, already cleaned, so what the
+              // user reads is what stays. The last unfinished sentence is
+              // shown once the reply ends.
               if (!heldBack) {
 
-                res.write(
-                  JSON.stringify({
-                    type:
-                      "delta",
-                    delta:
-                      safeDelta
-                  }) +
-                  "\n"
-                );
+                const boundary =
+                  Math.max(
+                    generatedText.lastIndexOf(". "),
+                    generatedText.lastIndexOf("! "),
+                    generatedText.lastIndexOf("? "),
+                    generatedText.lastIndexOf("** "),
+                    generatedText.lastIndexOf("\n")
+                  );
+
+                if (boundary > polishedUpTo) {
+
+                  polishedUpTo =
+                    boundary;
+
+                  const polishedSoFar =
+                    polishForUser(
+                      generatedText.slice(0, boundary + 1)
+                    );
+
+                  if (polishedSoFar.startsWith(shownText)) {
+
+                    showText(
+                      polishedSoFar
+                    );
+
+                  }
+
+                }
 
               }
 
@@ -3864,16 +3942,6 @@ ${groupContinuation
           generatedText +=
             guardTail;
 
-          res.write(
-            JSON.stringify({
-              type:
-                "delta",
-              delta:
-                guardTail
-            }) +
-            "\n"
-          );
-
         }
 
 
@@ -3897,19 +3965,8 @@ ${groupContinuation
               completedText;
 
 
-            res.write(
-
-              JSON.stringify({
-
-                type:
-                  "delta",
-
-                delta:
-                  completedText
-
-              }) +
-              "\n"
-
+            showText(
+              completedText
             );
 
           }
@@ -3922,19 +3979,8 @@ ${groupContinuation
               refusalText.trim();
 
 
-            res.write(
-
-              JSON.stringify({
-
-                type:
-                  "delta",
-
-                delta:
-                  generatedText
-
-              }) +
-              "\n"
-
+            showText(
+              generatedText
             );
 
           }
@@ -3981,19 +4027,8 @@ ${groupContinuation
               fallbackText;
 
 
-            res.write(
-
-              JSON.stringify({
-
-                type:
-                  "delta",
-
-                delta:
-                  fallbackText
-
-              }) +
-              "\n"
-
+            showText(
+              fallbackText
             );
 
           }
@@ -4062,15 +4097,9 @@ ${groupContinuation
               heldBack =
                 false;
 
-              res.write(
-                JSON.stringify({
-                  type:
-                    "replace",
-                  text:
-                    retryText
-                }) +
-                "\n"
-              );
+              showText(
+              retryText
+            );
 
             }
 
@@ -4101,15 +4130,9 @@ ${groupContinuation
           heldBack =
             false;
 
-          res.write(
-            JSON.stringify({
-              type:
-                "replace",
-              text:
-                generatedText
-            }) +
-            "\n"
-          );
+          showText(
+              generatedText
+            );
 
         }
 
@@ -4165,15 +4188,9 @@ ${groupContinuation
               generatedText =
                 retryText;
 
-              res.write(
-                JSON.stringify({
-                  type:
-                    "replace",
-                  text:
-                    retryText
-                }) +
-                "\n"
-              );
+              showText(
+              retryText
+            );
 
             }
 
@@ -4229,7 +4246,11 @@ ${groupContinuation
             );
           }
 
-          if (polished !== generatedText) {
+          // Only a change to text the user already saw is worth a log line.
+          if (
+            polished !== generatedText &&
+            !polished.startsWith(shownText)
+          ) {
 
             // Which step changed what the user saw being written (no text).
             console.log(
@@ -4243,20 +4264,10 @@ ${groupContinuation
                 chatModel
             );
 
-            generatedText =
-              polished;
-
-            res.write(
-              JSON.stringify({
-                type:
-                  "replace",
-                text:
-                  polished
-              }) +
-              "\n"
-            );
-
           }
+
+          generatedText =
+            polished;
 
         }
 
@@ -4293,19 +4304,15 @@ ${groupContinuation
             generatedText =
               trimmed;
 
-            res.write(
-              JSON.stringify({
-                type:
-                  "replace",
-                text:
-                  trimmed
-              }) +
-              "\n"
-            );
-
           }
 
         }
+
+
+        // Show the rest of the finished, cleaned reply.
+        showText(
+          generatedText
+        );
 
 
         res.write(
