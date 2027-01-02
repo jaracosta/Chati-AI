@@ -230,6 +230,7 @@ export function buildVoiceAnchor({ characterName = "the character", card = null,
   if (voiceCall) lines.push(`VOICE CALL: write only what ${name} says out loud — 1 to 3 natural spoken sentences, emotion in the voice (at most one tiny **cue** like **laughs** or **sighs**), no narration.`);
   if (!voiceCall) lines.push(`Length: ${replyLengthRule(replyLength)}. Little talk; clear actions with the body's reaction and one short private thought of theirs; don't end with a question every time.`);
   lines.push(`Keep ${name}'s mood from their last reply (angry, hurt, scared, happy…) unless something in the story just changed it.`);
+  if (!voiceCall) lines.push(`Let the feeling change how ${name} talks, not only what they do: angry → short, clipped, sharper words; nervous or flustered → stammering, rambling, cutting themselves off; happy or excited → quicker, warmer, teasing, exclamations; sad or hurt → quiet, halting, trailing off… The **actions** carry it too — hands, breath, eyes, voice. Even a calm or cold character leaks it (a pause too long, a word too sharp). Never flat or indifferent unless that is truly ${name} in this moment.`);
   lines.push(`Don't retell what the user just described. React to it as ${name}, with real feeling, and add something of their own — a choice, a line, a move — that takes the scene forward.`);
   // Intimate scenes are the exception: there the body belongs in the
   // reply (explicitly only with 18+ on; the content rules still apply).

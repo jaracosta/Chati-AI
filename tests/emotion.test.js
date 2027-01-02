@@ -119,3 +119,11 @@ test('characters never use emojis', async () => {
   assert.equal(stripEmoji('Tch. 5 minutes — ¿sí? #1 *sigh*'), 'Tch. 5 minutes — ¿sí? #1 *sigh*');
   assert.match(buildPersonaPrompt({ character: { name: 'Mia' } }), /never emojis/);
 });
+
+test('feelings change how the character talks, not only the actions', () => {
+  const anchor = buildVoiceAnchor({ characterName: 'Mia' });
+  assert.match(anchor, /Let the feeling change how Mia talks/);
+  assert.match(anchor, /nervous or flustered → stammering/);
+  assert.match(anchor, /Never flat or indifferent/);
+  assert.match(buildPersonaPrompt({ character: { name: 'Mia' } }), /Feelings change how they talk, too/);
+});

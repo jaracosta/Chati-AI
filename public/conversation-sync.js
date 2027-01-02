@@ -2190,6 +2190,20 @@
 
   function userIsTypingConversation() {
 
+    // The in-place refresh only redraws the lists and messages: it never
+    // touches the message box, so it is safe while the box has focus.
+    // On a computer the box keeps focus all the time, and waiting for it
+    // to lose focus meant messages sent from the phone never showed up.
+    if (
+      typeof window.ChatiRefreshFromStorage ===
+      "function"
+    ) {
+
+      return false;
+
+    }
+
+
     const active =
       document.activeElement;
 
@@ -3514,6 +3528,30 @@
         );
 
       }
+
+    }
+  );
+
+
+  // On a computer, switching to another app and back leaves the tab
+  // "visible", so visibilitychange never fires: check on focus too.
+  window.addEventListener(
+    "focus",
+    () => {
+
+      if (
+        maybeReloadAfterConversationRestore()
+      ) {
+
+        return;
+
+      }
+
+
+      scheduleAutoConversationSync(
+        "focus",
+        250
+      );
 
     }
   );
